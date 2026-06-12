@@ -288,12 +288,48 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                     </div>
                 </header>
 
-                <section className="mx-auto grid w-full max-w-7xl gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-8">
-                    <Player
-                        video={currentVideo}
-                        previousUrl={previousVideo ? watchUrl(previousVideo, playlist, source) : null}
-                        nextUrl={nextVideo ? watchUrl(nextVideo, playlist, source) : null}
-                    />
+                <section className="mx-auto grid w-full max-w-7xl items-start gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-8">
+                    <div className="min-w-0">
+                        <Player
+                            video={currentVideo}
+                            previousUrl={previousVideo ? watchUrl(previousVideo, playlist, source) : null}
+                            nextUrl={nextVideo ? watchUrl(nextVideo, playlist, source) : null}
+                        />
+
+                        <section className="mt-5">
+                            <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-blue-100">
+                                <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">
+                                    Now playing
+                                </p>
+                                <h1 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">{currentVideo?.title}</h1>
+                                <div className="mt-3 flex flex-wrap gap-2 text-xs font-black text-slate-600">
+                                    {formattedViews && <span>{formattedViews} views</span>}
+                                    {formattedLikes && <span>{formattedLikes} likes</span>}
+                                    {currentVideo?.duration && <span>{currentVideo.duration}</span>}
+                                </div>
+                                {currentVideo?.summary && (
+                                    <p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-600">
+                                        {currentVideo.summary}
+                                    </p>
+                                )}
+                            </div>
+
+                            {relatedVideos.length > 0 && (
+                                <div className="mt-5">
+                                    <h2 className="mb-3 text-xl font-black">More from this list</h2>
+                                    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                                        {relatedVideos.map((video) => (
+                                            <VideoCard
+                                                key={video.videoId || video.title}
+                                                video={video}
+                                                href={watchUrl(video, playlist, source)}
+                                            />
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </section>
+                    </div>
 
                     <aside className="space-y-4">
                         <div className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-blue-100">
@@ -336,40 +372,6 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                             </div>
                         )}
                     </aside>
-
-                    <section className="lg:col-span-1">
-                        <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-blue-100">
-                            <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">
-                                Now playing
-                            </p>
-                            <h1 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">{currentVideo?.title}</h1>
-                            <div className="mt-3 flex flex-wrap gap-2 text-xs font-black text-slate-600">
-                                {formattedViews && <span>{formattedViews} views</span>}
-                                {formattedLikes && <span>{formattedLikes} likes</span>}
-                                {currentVideo?.duration && <span>{currentVideo.duration}</span>}
-                            </div>
-                            {currentVideo?.summary && (
-                                <p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-600">
-                                    {currentVideo.summary}
-                                </p>
-                            )}
-                        </div>
-
-                        {relatedVideos.length > 0 && (
-                            <div className="mt-5">
-                                <h2 className="mb-3 text-xl font-black">More from this list</h2>
-                                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                                    {relatedVideos.map((video) => (
-                                        <VideoCard
-                                            key={video.videoId || video.title}
-                                            video={video}
-                                            href={watchUrl(video, playlist, source)}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
-                        )}
-                    </section>
                 </section>
 
                 <SiteFooter title={channel?.title ?? 'Fun with AI'} />

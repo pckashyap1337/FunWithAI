@@ -66,12 +66,14 @@ function Player({ video, previousUrl, nextUrl }) {
     const [isReady, setIsReady] = useState(false);
     const [isLarge, setIsLarge] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [isMuted, setIsMuted] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
 
         setIsReady(false);
         setIsPlaying(false);
+        setIsMuted(false);
         loadYouTubeApi().then((YT) => {
             if (cancelled || !mountRef.current) {
                 return;
@@ -90,6 +92,7 @@ function Player({ video, previousUrl, nextUrl }) {
                 events: {
                     onReady: (event) => {
                         setIsReady(true);
+                        setIsMuted(event.target.isMuted());
                         event.target.playVideo();
                     },
                     onStateChange: (event) => {
@@ -133,13 +136,30 @@ function Player({ video, previousUrl, nextUrl }) {
 
         if (player.isMuted()) {
             player.unMute();
+            setIsMuted(false);
         } else {
             player.mute();
+            setIsMuted(true);
         }
     }
 
     function fullscreen() {
-        shellRef.current?.requestFullscreen?.();
+        const shell = shellRef.current;
+
+        if (!shell) {
+            return;
+        }
+
+        if (document.fullscreenElement) {
+            document.exitFullscreen?.();
+            return;
+        }
+
+        shell.requestFullscreen?.();
+    }
+
+    function toggleLarge() {
+        setIsLarge((value) => !value);
     }
 
     const controlButtonClass =
@@ -154,7 +174,7 @@ function Player({ video, previousUrl, nextUrl }) {
                 <div className="h-[46svh] min-h-[220px] max-h-[420px] w-full sm:aspect-video sm:h-auto sm:max-h-none">
                     <div ref={mountRef} className="h-full w-full" />
                 </div>
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-3 pb-3 pt-10 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-3 pb-3 pt-10 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                     <button type="button" onClick={togglePlay} className={`pointer-events-auto ${controlButtonClass} w-14`} aria-label={isPlaying ? 'Pause' : 'Play'}>
                         {isPlaying ? 'Pause' : 'Play'}
                     </button>
@@ -164,24 +184,24 @@ function Player({ video, previousUrl, nextUrl }) {
                     <button type="button" onClick={() => seekBy(10)} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Forward 10 seconds">
                         +10
                     </button>
-                    <button type="button" onClick={toggleMute} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Mute or unmute">
-                        🔇
+                    <button type="button" onClick={toggleMute} className={`pointer-events-auto ${controlButtonClass} w-16`} aria-label={isMuted ? 'Unmute' : 'Mute'}>
+                        {isMuted ? 'Unmute' : 'Mute'}
                     </button>
                     {previousUrl && (
                         <a href={previousUrl} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Previous video">
-                            ‹
+                            Prev
                         </a>
                     )}
                     {nextUrl && (
                         <a href={nextUrl} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Next video">
-                            ›
+                            Next
                         </a>
                     )}
-                    <button type="button" onClick={() => setIsLarge((value) => !value)} className={`pointer-events-auto ${controlButtonClass}`} aria-label={isLarge ? 'Minimize player' : 'Maximize player'}>
-                        {isLarge ? '−' : '＋'}
+                    <button type="button" onClick={toggleLarge} className={`pointer-events-auto ${controlButtonClass} w-14`} aria-label={isLarge ? 'Minimize player' : 'Maximize player'}>
+                        {isLarge ? 'Mini' : 'Max'}
                     </button>
-                    <button type="button" onClick={fullscreen} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Fullscreen">
-                        ⛶
+                    <button type="button" onClick={fullscreen} className={`pointer-events-auto ${controlButtonClass} w-14`} aria-label="Fullscreen">
+                        Full
                     </button>
                     {!isReady && <span className="pointer-events-auto rounded-full bg-slate-950/75 px-3 py-2 text-xs font-bold text-white/80">Loading...</span>}
                 </div>

@@ -65,11 +65,13 @@ function Player({ video, previousUrl, nextUrl }) {
     const playerRef = useRef(null);
     const [isReady, setIsReady] = useState(false);
     const [isLarge, setIsLarge] = useState(false);
+    const [isPlaying, setIsPlaying] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
 
         setIsReady(false);
+        setIsPlaying(false);
         loadYouTubeApi().then((YT) => {
             if (cancelled || !mountRef.current) {
                 return;
@@ -90,6 +92,9 @@ function Player({ video, previousUrl, nextUrl }) {
                         setIsReady(true);
                         event.target.playVideo();
                     },
+                    onStateChange: (event) => {
+                        setIsPlaying(event.data === YT.PlayerState.PLAYING);
+                    },
                 },
             });
         });
@@ -101,12 +106,12 @@ function Player({ video, previousUrl, nextUrl }) {
         };
     }, [video.videoId]);
 
-    function play() {
-        playerRef.current?.playVideo?.();
-    }
-
-    function pause() {
-        playerRef.current?.pauseVideo?.();
+    function togglePlay() {
+        if (isPlaying) {
+            playerRef.current?.pauseVideo?.();
+        } else {
+            playerRef.current?.playVideo?.();
+        }
     }
 
     function seekBy(seconds) {
@@ -150,11 +155,8 @@ function Player({ video, previousUrl, nextUrl }) {
                     <div ref={mountRef} className="h-full w-full" />
                 </div>
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-3 pb-3 pt-10 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                    <button type="button" onClick={play} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Play">
-                        ▶
-                    </button>
-                    <button type="button" onClick={pause} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Pause">
-                        ❚❚
+                    <button type="button" onClick={togglePlay} className={`pointer-events-auto ${controlButtonClass} w-14`} aria-label={isPlaying ? 'Pause' : 'Play'}>
+                        {isPlaying ? 'Pause' : 'Play'}
                     </button>
                     <button type="button" onClick={() => seekBy(-10)} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Back 10 seconds">
                         -10

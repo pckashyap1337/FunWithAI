@@ -9,7 +9,7 @@ const privacySections = [
 
 const termsSections = [
     ['Use Of Site', 'You may browse the site, watch embedded videos, and install the PWA for personal entertainment use.'],
-    ['Content Ownership', 'Fun With AI videos, characters, stories, thumbnails, channel branding, and related materials are owned by me as the creator of Fun With AI, unless a third-party platform or asset provider keeps its own rights. Do not copy, re-upload, edit, sell, or republish this content without permission.'],
+    ['Content Ownership', 'Fun With AI videos, characters, stories, thumbnails, channel branding, and related materials are owned by us as the creator of Fun With AI, unless a third-party platform or asset provider keeps its own rights. Do not copy, re-upload, edit, sell, or republish this content without permission.'],
     ['YouTube Playback', 'Video playback is provided by YouTube embeds and is also subject to YouTube terms and policies.'],
     ['Changes', 'We may update the site, content, or these terms as the channel grows.'],
 ];

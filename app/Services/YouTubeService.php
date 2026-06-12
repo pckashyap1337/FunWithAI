@@ -103,9 +103,7 @@ class YouTubeService
             array_unshift($videos, $currentVideo);
         }
 
-        if (collect($videos)->where('videoId', '!=', $videoId)->isEmpty()) {
-            $videos = array_merge($videos, $this->fallbackWatchVideos($data, $videoId));
-        }
+        $videos = array_merge($videos, $this->fallbackWatchVideos($data, $videoId));
 
         $videos = collect($videos)
             ->unique(fn ($video) => $video['videoId'] ?? $video['title'])

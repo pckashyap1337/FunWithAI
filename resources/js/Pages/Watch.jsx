@@ -2,6 +2,8 @@ import { Head } from '@inertiajs/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import SiteFooter from '@/Components/SiteFooter';
 
+const recommendationPageSize = 9;
+
 function formatCount(value) {
     const number = Number(value);
 
@@ -243,7 +245,52 @@ function VideoCard({ video, href }) {
     );
 }
 
+function CompactPagination({ page, totalPages, onPageChange }) {
+    if (totalPages <= 1) {
+        return null;
+    }
+
+    const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
+
+    return (
+        <div className="mt-6 flex items-center justify-center gap-1.5">
+            <button
+                type="button"
+                onClick={() => onPageChange(page - 1)}
+                disabled={page === 1}
+                className="rounded-full px-3 py-1.5 text-xs font-black text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                Prev
+            </button>
+            {pages.map((pageNumber) => (
+                <button
+                    key={pageNumber}
+                    type="button"
+                    onClick={() => onPageChange(pageNumber)}
+                    className={`flex size-8 items-center justify-center rounded-full text-xs font-black transition ${
+                        pageNumber === page
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white text-blue-700 ring-1 ring-blue-100 hover:bg-blue-50'
+                    }`}
+                >
+                    {pageNumber}
+                </button>
+            ))}
+            <button
+                type="button"
+                onClick={() => onPageChange(page + 1)}
+                disabled={page === totalPages}
+                className="rounded-full px-3 py-1.5 text-xs font-black text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                Next
+            </button>
+        </div>
+    );
+}
+
 export default function Watch({ channel = null, playlist = null, currentVideo = null, videos = [], source = null }) {
+    const recommendationsRef = useRef(null);
+    const [recommendationPage, setRecommendationPage] = useState(1);
     const currentIndex = Math.max(0, videos.findIndex((video) => video.videoId === currentVideo?.videoId));
     const previousVideo = currentIndex > 0 ? videos[currentIndex - 1] : null;
     const nextVideo = currentIndex < videos.length - 1 ? videos[currentIndex + 1] : null;
@@ -253,10 +300,34 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
         () => videos.filter((video) => video.videoId !== currentVideo?.videoId),
         [currentVideo?.videoId, videos],
     );
+    const totalRecommendationPages = Math.max(1, Math.ceil(relatedVideos.length / recommendationPageSize));
+    const paginatedRelatedVideos = useMemo(() => {
+        const start = (recommendationPage - 1) * recommendationPageSize;
+
+        return relatedVideos.slice(start, start + recommendationPageSize);
+    }, [recommendationPage, relatedVideos]);
     const sidebarVideos = relatedVideos.slice(0, 5);
-    const firstRelatedVideo = relatedVideos[0] ?? null;
-    const remainingRelatedVideos = relatedVideos.slice(1);
+    const firstRelatedVideo = paginatedRelatedVideos[0] ?? null;
+    const remainingRelatedVideos = paginatedRelatedVideos.slice(1);
     const title = currentVideo?.title ?? 'Watch video';
+
+    useEffect(() => {
+        setRecommendationPage(1);
+    }, [currentVideo?.videoId]);
+
+    useEffect(() => {
+        if (recommendationPage > totalRecommendationPages) {
+            setRecommendationPage(totalRecommendationPages);
+        }
+    }, [recommendationPage, totalRecommendationPages]);
+
+    function changeRecommendationPage(page) {
+        setRecommendationPage(Math.min(Math.max(page, 1), totalRecommendationPages));
+
+        window.setTimeout(() => {
+            recommendationsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 0);
+    }
 
     return (
         <>
@@ -324,7 +395,7 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
 
                     </aside>
 
-                    <section className="order-2 lg:order-none lg:col-span-2">
+                    <section ref={recommendationsRef} className="order-2 lg:order-none lg:col-span-2">
                         {relatedVideos.length > 0 && (
                             <div>
                                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -363,6 +434,11 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                                         />
                                     ))}
                                 </div>
+                                <CompactPagination
+                                    page={recommendationPage}
+                                    totalPages={totalRecommendationPages}
+                                    onPageChange={changeRecommendationPage}
+                                />
                             </div>
                         )}
                         {relatedVideos.length === 0 && (

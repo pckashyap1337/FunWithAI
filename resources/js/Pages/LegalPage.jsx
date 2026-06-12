@@ -28,7 +28,7 @@ export default function LegalPage({ kind = 'Privacy Policy', updatedAt = 'June 1
                 <meta name="description" content={description} />
             </Head>
 
-            <main className="min-h-screen bg-blue-50 text-slate-950">
+            <main className="flex min-h-screen flex-col bg-blue-50 text-slate-950">
                 <header className="sticky top-0 z-40 border-b border-blue-100 bg-white/95 shadow-sm backdrop-blur">
                     <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
                         <a href="/" className="flex min-w-0 items-center gap-2.5">

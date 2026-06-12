@@ -6,7 +6,7 @@ export default function NotFound() {
         <>
             <Head title="Page not found" />
 
-            <main className="min-h-screen bg-blue-950 text-white">
+            <main className="flex min-h-screen flex-col bg-blue-950 text-white">
                 <section className="flex min-h-[calc(100vh-96px)] items-center justify-center px-5">
                     <div className="w-full max-w-xl text-center">
                         <a href="/" className="inline-flex items-center justify-center">

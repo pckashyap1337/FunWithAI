@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fun-with-ai-v1';
+const CACHE_NAME = 'fun-with-ai-v2';
 const STATIC_ASSETS = [
     '/',
     '/logo.png',

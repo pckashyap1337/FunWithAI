@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 const featuredEpisode = {
@@ -25,6 +26,38 @@ const posterColors = [
 ];
 
 const libraryPageSize = 8;
+
+const fadeInUp = {
+    hidden: { opacity: 0, y: 22 },
+    show: { opacity: 1, y: 0 },
+};
+
+const staggerGroup = {
+    hidden: {},
+    show: {
+        transition: {
+            staggerChildren: 0.07,
+        },
+    },
+};
+
+const heroSlideVariants = {
+    enter: (direction) => ({
+        opacity: 0,
+        x: direction > 0 ? 80 : -80,
+        scale: 0.98,
+    }),
+    center: {
+        opacity: 1,
+        x: 0,
+        scale: 1,
+    },
+    exit: (direction) => ({
+        opacity: 0,
+        x: direction > 0 ? -80 : 80,
+        scale: 0.98,
+    }),
+};
 
 function formatCount(value) {
     const number = Number(value);
@@ -129,7 +162,11 @@ function VideoCard({ item, kind, onPlay }) {
     const hasVideo = Boolean(item.videoId);
 
     return (
-        <article className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl">
+        <motion.article
+            variants={fadeInUp}
+            whileHover={{ y: -4 }}
+            className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-xl"
+        >
             <button
                 type="button"
                 onClick={() => onPlay(item)}
@@ -159,7 +196,7 @@ function VideoCard({ item, kind, onPlay }) {
                     </p>
                 )}
             </div>
-        </article>
+        </motion.article>
     );
 }
 
@@ -204,7 +241,15 @@ function decorateVideos(videos, prefix) {
     }));
 }
 
-export default function Welcome({ channel = null, videos = [], episodes = [], shorts = [], playlists = [], featuredChintuVideo = null }) {
+export default function Welcome({
+    channel = null,
+    videos = [],
+    episodes = [],
+    shorts = [],
+    playlists = [],
+    chintuEpisodes = [],
+    featuredChintuVideo = null,
+}) {
     const defaultLibraryTab = videos.length >= 4 ? 'videos' : 'shorts';
     const [activeTab, setActiveTab] = useState(defaultLibraryTab);
     const [libraryPages, setLibraryPages] = useState({ videos: 1, shorts: 1 });
@@ -212,13 +257,15 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
     const [playlistsOpen, setPlaylistsOpen] = useState(false);
     const [installPrompt, setInstallPrompt] = useState(null);
     const [isInstalled, setIsInstalled] = useState(false);
+    const [heroSlide, setHeroSlide] = useState({ index: 0, direction: 0 });
     const playlistsMenuRef = useRef(null);
     const playlistsCloseTimerRef = useRef(null);
+    const heroWasDraggedRef = useRef(false);
 
     const liveVideos = useMemo(() => decorateVideos(videos.length ? videos : episodes, 'Video'), [episodes, videos]);
     const featuredChintuItems = useMemo(
-        () => decorateVideos(featuredChintuVideo ? [featuredChintuVideo] : [], 'Episode'),
-        [featuredChintuVideo],
+        () => decorateVideos(chintuEpisodes.length ? chintuEpisodes : featuredChintuVideo ? [featuredChintuVideo] : [], 'Episode'),
+        [chintuEpisodes, featuredChintuVideo],
     );
     const liveShorts = useMemo(() => decorateVideos(shorts, 'Short'), [shorts]);
     const videoItems = liveVideos;
@@ -235,7 +282,8 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
 
         return visibleItems.slice(start, start + libraryPageSize);
     }, [currentLibraryPage, visibleItems]);
-    const latestFeature = featuredChintuItems[0] ?? videoItems[0] ?? featuredEpisode;
+    const heroItems = featuredChintuItems.length ? featuredChintuItems : videoItems.length ? videoItems : [featuredEpisode];
+    const latestFeature = heroItems[heroSlide.index] ?? heroItems[0] ?? featuredEpisode;
 
     useEffect(() => {
         function handleClickOutside(event) {
@@ -282,6 +330,12 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
         }
     }, [activeTab, currentLibraryPage, totalLibraryPages]);
 
+    useEffect(() => {
+        if (heroSlide.index > heroItems.length - 1) {
+            setHeroSlide({ index: 0, direction: 0 });
+        }
+    }, [heroItems.length, heroSlide.index]);
+
     function openPlaylistsMenu() {
         window.clearTimeout(playlistsCloseTimerRef.current);
         setPlaylistsOpen(true);
@@ -311,6 +365,17 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
         installPrompt.prompt();
         await installPrompt.userChoice;
         setInstallPrompt(null);
+    }
+
+    function showHeroSlide(direction) {
+        if (heroItems.length <= 1) {
+            return;
+        }
+
+        setHeroSlide((slide) => ({
+            direction,
+            index: (slide.index + direction + heroItems.length) % heroItems.length,
+        }));
     }
 
     return (
@@ -462,7 +527,13 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_20%,rgba(255,255,255,0.24),transparent_28%),radial-gradient(circle_at_85%_30%,rgba(14,165,233,0.28),transparent_30%)]" />
                     <div className="relative mx-auto flex min-h-[calc(100svh-57px)] max-w-7xl flex-col px-4 py-1 sm:px-8 md:min-h-[calc(100vh-57px)] lg:px-10">
                         <div className="grid flex-1 items-start justify-items-center gap-3 pt-3 md:grid-cols-[0.9fr_1.1fr] md:items-center md:justify-items-stretch md:gap-6 md:py-3 lg:py-3.5">
-                            <div className="text-center md:hidden">
+                            <motion.div
+                                variants={fadeInUp}
+                                initial="hidden"
+                                animate="show"
+                                transition={{ duration: 0.45, ease: 'easeOut' }}
+                                className="text-center md:hidden"
+                            >
                                 <p className="mb-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-blue-50 ring-1 ring-white/25">
                                     Funny AI shorts + Chintu episodes
                                 </p>
@@ -472,8 +543,14 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                                 <p className="mt-1.5 text-xs leading-5 text-blue-50">
                                     Watch latest shorts and Chintu aur Mastipur stories in one place.
                                 </p>
-                            </div>
-                            <div className="hidden md:block">
+                            </motion.div>
+                            <motion.div
+                                variants={fadeInUp}
+                                initial="hidden"
+                                animate="show"
+                                transition={{ duration: 0.5, ease: 'easeOut' }}
+                                className="hidden md:block"
+                            >
                                 <p className="mb-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-blue-50 ring-1 ring-white/25 sm:text-sm">
                                     Funny AI shorts + Chintu aur Mastipur episodes
                                 </p>
@@ -500,54 +577,106 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                                         Funny Shorts
                                     </a>
                                 </div>
-                            </div>
+                            </motion.div>
 
                             {latestFeature.videoId && (
-                            <div className="w-full max-w-md rounded-lg bg-white p-1.5 text-slate-950 shadow-2xl ring-1 ring-white/40 md:max-w-none md:p-2.5">
-                                <button
-                                    type="button"
-                                    onClick={() => latestFeature.videoId && setPlayingVideo(latestFeature)}
-                                    disabled={!latestFeature.videoId}
-                                    className="block w-full text-left disabled:cursor-not-allowed"
-                                    aria-label={
-                                        latestFeature.videoId
-                                            ? `Play ${latestFeature.title}`
-                                            : `${latestFeature.title} video coming soon`
-                                    }
-                                >
-                                    <Poster
-                                        color={latestFeature.color ?? 'from-blue-700 via-sky-500 to-cyan-300'}
-                                        label={null}
-                                        title={latestFeature.title ?? featuredEpisode.title}
-                                        thumbnail={latestFeature.thumbnail}
-                                        showTitle={false}
-                                        viewCount={latestFeature.viewCount}
-                                        likeCount={latestFeature.likeCount}
-                                    />
-                                </button>
-                                <div className="p-2 sm:p-4">
-                                    <div className="mb-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600 sm:mb-2 sm:text-xs">
-                                        <span>{featuredEpisode.type}</span>
-                                        <span>{latestFeature.duration ?? featuredEpisode.duration}</span>
-                                    </div>
-                                    <h3 className="text-lg font-black leading-snug sm:text-2xl">{latestFeature.title ?? featuredEpisode.title}</h3>
-                                    <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-600 sm:mt-2 sm:line-clamp-none sm:text-sm">
-                                        {latestFeature.summary ?? featuredEpisode.description}
-                                    </p>
-                                    <a
-                                        href="/chintu-aur-mastipur"
-                                        className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-1.5 text-sm font-black text-white transition hover:bg-blue-700 md:hidden"
+                            <motion.div
+                                variants={fadeInUp}
+                                initial="hidden"
+                                animate="show"
+                                transition={{ duration: 0.55, ease: 'easeOut', delay: 0.08 }}
+                                className="w-full max-w-md overflow-hidden rounded-lg bg-white p-1.5 text-slate-950 shadow-2xl ring-1 ring-white/40 md:max-w-none md:p-2.5"
+                            >
+                                <AnimatePresence initial={false} custom={heroSlide.direction} mode="wait">
+                                    <motion.div
+                                        key={latestFeature.videoId || latestFeature.title}
+                                        custom={heroSlide.direction}
+                                        variants={heroSlideVariants}
+                                        initial="enter"
+                                        animate="center"
+                                        exit="exit"
+                                        transition={{ duration: 0.28, ease: 'easeOut' }}
+                                        drag="x"
+                                        dragConstraints={{ left: 0, right: 0 }}
+                                        dragElastic={0.2}
+                                        onDragEnd={(event, info) => {
+                                            heroWasDraggedRef.current = Math.abs(info.offset.x) > 12;
+
+                                            if (info.offset.x < -60) {
+                                                showHeroSlide(1);
+                                            }
+
+                                            if (info.offset.x > 60) {
+                                                showHeroSlide(-1);
+                                            }
+
+                                            window.setTimeout(() => {
+                                                heroWasDraggedRef.current = false;
+                                            }, 120);
+                                        }}
+                                        className="cursor-grab active:cursor-grabbing"
                                     >
-                                        Chintu aur Mastipur
-                                    </a>
-                                </div>
-                            </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                if (heroWasDraggedRef.current) {
+                                                    return;
+                                                }
+
+                                                latestFeature.videoId && setPlayingVideo(latestFeature);
+                                            }}
+                                            disabled={!latestFeature.videoId}
+                                            className="block w-full text-left disabled:cursor-not-allowed"
+                                            aria-label={
+                                                latestFeature.videoId
+                                                    ? `Play ${latestFeature.title}`
+                                                    : `${latestFeature.title} video coming soon`
+                                            }
+                                        >
+                                            <Poster
+                                                color={latestFeature.color ?? 'from-blue-700 via-sky-500 to-cyan-300'}
+                                                label={null}
+                                                title={latestFeature.title ?? featuredEpisode.title}
+                                                thumbnail={latestFeature.thumbnail}
+                                                showTitle={false}
+                                                viewCount={latestFeature.viewCount}
+                                                likeCount={latestFeature.likeCount}
+                                            />
+                                        </button>
+                                        <div className="p-2 sm:p-4">
+                                            <div className="mb-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600 sm:mb-2 sm:text-xs">
+                                                <span>{featuredEpisode.type}</span>
+                                                <span>{latestFeature.duration ?? featuredEpisode.duration}</span>
+                                            </div>
+                                            <h3 className="text-lg font-black leading-snug sm:text-2xl">{latestFeature.title ?? featuredEpisode.title}</h3>
+                                            <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-600 sm:mt-2 sm:line-clamp-none sm:text-sm">
+                                                {latestFeature.summary ?? featuredEpisode.description}
+                                            </p>
+                                            <a
+                                                href="/chintu-aur-mastipur"
+                                                className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-1.5 text-sm font-black text-white transition hover:bg-blue-700 md:hidden"
+                                            >
+                                                Chintu aur Mastipur
+                                            </a>
+                                        </div>
+                                    </motion.div>
+                                </AnimatePresence>
+                            </motion.div>
                             )}
                         </div>
                     </div>
                 </section>
 
-                <section className="mx-auto max-w-7xl px-5 pb-10 pt-8 sm:px-8 lg:px-10" id="playlists" aria-label="Playlists">
+                <motion.section
+                    className="mx-auto max-w-7xl px-5 pb-10 pt-8 sm:px-8 lg:px-10"
+                    id="playlists"
+                    aria-label="Playlists"
+                    variants={fadeInUp}
+                    initial="hidden"
+                    whileInView="show"
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45, ease: 'easeOut' }}
+                >
                     <div className="mb-4 flex items-end justify-between gap-4">
                         <div>
                             <p className="text-sm font-black uppercase tracking-[0.2em] text-blue-600">
@@ -560,12 +689,20 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                     </div>
 
                     {playlistItems.length > 0 ? (
-                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                        <motion.div
+                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+                            variants={staggerGroup}
+                            initial="hidden"
+                            whileInView="show"
+                            viewport={{ once: true, amount: 0.15 }}
+                        >
                             {playlistItems.map((playlist) => (
-                                <a
+                                <motion.a
+                                    variants={fadeInUp}
+                                    whileHover={{ y: -4 }}
                                     key={playlist.id}
                                     href={playlist.internalUrl ?? `/playlists/${playlist.id}`}
-                                    className="group overflow-hidden rounded-lg bg-white text-left shadow-sm ring-1 ring-blue-100 transition hover:-translate-y-0.5 hover:shadow-lg"
+                                    className="group overflow-hidden rounded-lg bg-white text-left shadow-sm ring-1 ring-blue-100 transition hover:shadow-lg"
                                 >
                                     <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
                                         {playlist.thumbnail && (
@@ -591,17 +728,25 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                                             </p>
                                         )}
                                     </div>
-                                </a>
+                                </motion.a>
                             ))}
-                        </div>
+                        </motion.div>
                     ) : (
                         <div className="rounded-lg bg-white p-6 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-blue-100">
                             No public YouTube playlists found yet.
                         </div>
                     )}
-                </section>
+                </motion.section>
 
-                <section className="bg-white" id="videos">
+                <motion.section
+                    className="bg-white"
+                    id="videos"
+                    variants={fadeInUp}
+                    initial="hidden"
+                    whileInView="show"
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{ duration: 0.45, ease: 'easeOut' }}
+                >
                     <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
                     <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                         <div>
@@ -633,7 +778,13 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                         </div>
                     </div>
 
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <motion.div
+                        className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
+                        variants={staggerGroup}
+                        initial="hidden"
+                        whileInView="show"
+                        viewport={{ once: true, amount: 0.12 }}
+                    >
                         {paginatedVisibleItems.map((item) => (
                             <VideoCard
                                 key={`${activeTab}-${item.title}`}
@@ -642,7 +793,7 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                                 onPlay={setPlayingVideo}
                             />
                         ))}
-                    </div>
+                    </motion.div>
                     {visibleItems.length > 0 && (
                         <CompactPagination
                             page={currentLibraryPage}
@@ -656,15 +807,18 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                         </div>
                     )}
                     </div>
-                </section>
+                </motion.section>
 
                 <footer className="bg-blue-950 px-5 py-4 text-white sm:px-8 lg:px-10">
                     <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
-                        <div>
-                            <h2 className="text-xl font-black">{channel?.title ?? 'Fun with AI'}</h2>
-                            <p className="mt-1 text-sm font-semibold text-blue-100">
-                                AI Animated Shorts, Stories & Entertainment.
-                            </p>
+                        <div className="flex items-center gap-3">
+                            <img src="/logo.png" alt="Fun with AI" className="size-11 shrink-0 rounded-lg object-cover" />
+                            <div>
+                                <h2 className="text-xl font-black">{channel?.title ?? 'Fun with AI'}</h2>
+                                <p className="mt-1 text-sm font-semibold text-blue-100">
+                                    AI Animated Shorts, Stories & Entertainment.
+                                </p>
+                            </div>
                         </div>
                         <nav className="flex items-center gap-4 text-sm font-black text-blue-100">
                             <a href="/about" className="transition hover:text-white">About</a>

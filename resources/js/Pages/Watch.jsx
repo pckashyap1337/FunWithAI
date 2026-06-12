@@ -134,6 +134,7 @@ function Player({ video, previousUrl, nextUrl }) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const isPortraitVideo = video.kind === 'short' || Number(video.durationSeconds) <= 60;
 
     useEffect(() => {
         let cancelled = false;
@@ -178,7 +179,13 @@ function Player({ video, previousUrl, nextUrl }) {
 
     useEffect(() => {
         function syncFullscreenState() {
-            setIsFullscreen(document.fullscreenElement === shellRef.current);
+            const active = document.fullscreenElement === shellRef.current;
+
+            setIsFullscreen(active);
+
+            if (!active) {
+                window.screen?.orientation?.unlock?.();
+            }
         }
 
         document.addEventListener('fullscreenchange', syncFullscreenState);
@@ -220,7 +227,7 @@ function Player({ video, previousUrl, nextUrl }) {
         }
     }
 
-    function fullscreen() {
+    async function fullscreen() {
         const shell = shellRef.current;
 
         if (!shell) {
@@ -228,23 +235,42 @@ function Player({ video, previousUrl, nextUrl }) {
         }
 
         if (document.fullscreenElement) {
-            document.exitFullscreen?.();
+            window.screen?.orientation?.unlock?.();
+            await document.exitFullscreen?.();
             return;
         }
 
-        shell.requestFullscreen?.();
+        try {
+            await shell.requestFullscreen?.();
+        } catch (error) {
+            return;
+        }
+
+        const isMobile = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+
+        if (isMobile && window.screen?.orientation?.lock) {
+            window.screen.orientation.lock(isPortraitVideo ? 'portrait' : 'landscape').catch(() => {});
+        }
     }
 
     const controlButtonClass =
         'flex size-9 items-center justify-center rounded-full bg-blue-600/90 text-xs font-black text-white shadow-lg ring-1 ring-white/15 transition hover:bg-blue-500 focus:bg-blue-500';
+    const playerFrameClass = isFullscreen
+        ? isPortraitVideo
+            ? 'mx-auto h-[100svh] w-[min(100vw,56.25svh)]'
+            : 'h-[100svh] w-[100svw]'
+        : 'h-[46svh] min-h-[220px] max-h-[420px] w-full sm:aspect-video sm:h-auto sm:max-h-none';
 
     return (
         <section className="order-1 lg:order-none">
             <div
                 ref={shellRef}
-                className="group relative overflow-hidden rounded-lg bg-slate-950 shadow-xl ring-1 ring-blue-100"
+                data-video-orientation={isPortraitVideo ? 'portrait' : 'landscape'}
+                className={`group relative overflow-hidden bg-slate-950 shadow-xl ring-1 ring-blue-100 ${
+                    isFullscreen ? 'rounded-none' : 'rounded-lg'
+                }`}
             >
-                <div className="h-[46svh] min-h-[220px] max-h-[420px] w-full sm:aspect-video sm:h-auto sm:max-h-none">
+                <div className={playerFrameClass}>
                     <div ref={mountRef} className="h-full w-full" />
                 </div>
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-3 pb-3 pt-10 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">

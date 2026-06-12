@@ -1,0 +1,597 @@
+import { Head } from '@inertiajs/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+const featuredEpisode = {
+    type: 'Episode Series',
+    title: 'Chintu aur Mastipur',
+    episode: 'Episode 01',
+    duration: '2+ min',
+    description:
+        'Funny AI-powered stories from Mastipur, where Chintu finds a new problem, a strange idea, and an even stranger solution in every episode.',
+    videoId: '',
+};
+
+function youtubeEmbedUrl(videoId) {
+    return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0` : '';
+}
+
+const posterColors = [
+    'from-blue-700 via-sky-500 to-cyan-300',
+    'from-indigo-700 via-blue-500 to-sky-300',
+    'from-cyan-700 via-blue-500 to-white',
+    'from-slate-800 via-blue-600 to-cyan-300',
+    'from-blue-600 via-sky-400 to-white',
+    'from-indigo-600 via-cyan-500 to-blue-100',
+];
+
+const libraryPageSize = 8;
+
+function formatCount(value) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return null;
+    }
+
+    if (number >= 1000000) {
+        return `${(number / 1000000).toFixed(number >= 10000000 ? 0 : 1)}M`;
+    }
+
+    if (number >= 1000) {
+        return `${(number / 1000).toFixed(number >= 10000 ? 0 : 1)}K`;
+    }
+
+    return String(number);
+}
+
+function CompactPagination({ page, totalPages, onPageChange }) {
+    if (totalPages <= 1) {
+        return null;
+    }
+
+    const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
+
+    return (
+        <div className="mt-6 flex items-center justify-center gap-1.5">
+            <button
+                type="button"
+                onClick={() => onPageChange(page - 1)}
+                disabled={page === 1}
+                className="rounded-full px-3 py-1.5 text-xs font-black text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                Prev
+            </button>
+            {pages.map((pageNumber) => (
+                <button
+                    key={pageNumber}
+                    type="button"
+                    onClick={() => onPageChange(pageNumber)}
+                    className={`flex size-8 items-center justify-center rounded-full text-xs font-black transition ${
+                        pageNumber === page
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white text-blue-700 ring-1 ring-blue-100 hover:bg-blue-50'
+                    }`}
+                >
+                    {pageNumber}
+                </button>
+            ))}
+            <button
+                type="button"
+                onClick={() => onPageChange(page + 1)}
+                disabled={page === totalPages}
+                className="rounded-full px-3 py-1.5 text-xs font-black text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+                Next
+            </button>
+        </div>
+    );
+}
+
+function Poster({ color, label, title, thumbnail, showTitle = true, viewCount = null, likeCount = null }) {
+    const formattedViews = formatCount(viewCount);
+    const formattedLikes = formatCount(likeCount);
+
+    return (
+        <div className={`relative aspect-video overflow-hidden rounded-lg bg-gradient-to-br ${color}`}>
+            {thumbnail ? (
+                <img src={thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+            ) : (
+                <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(255,255,255,0.55),transparent_30%),radial-gradient(circle_at_80%_75%,rgba(0,0,0,0.2),transparent_34%)]" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent" />
+            {label && (
+                <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[11px] font-black uppercase tracking-wide text-slate-950">
+                    {label}
+                </div>
+            )}
+            <div className="absolute inset-x-4 bottom-4">
+                <div className="mb-3 flex size-12 items-center justify-center rounded-full bg-slate-950/85 text-white shadow-lg">
+                    <span className="ml-0.5 text-xl">▶</span>
+                </div>
+                {showTitle && (
+                    <p className="max-w-[calc(100%-6.5rem)] text-lg font-black leading-tight text-white drop-shadow">
+                        {title}
+                    </p>
+                )}
+            </div>
+            {(formattedViews || formattedLikes) && (
+                <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-black text-white shadow-lg ring-1 ring-white/10">
+                    {formattedViews && <span>{formattedViews} views</span>}
+                    {formattedViews && formattedLikes && <span className="text-white/45">|</span>}
+                    {formattedLikes && <span>{formattedLikes} likes</span>}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function VideoCard({ item, kind, onPlay }) {
+    const hasVideo = Boolean(item.videoId);
+
+    return (
+        <article className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-xl">
+            <button
+                type="button"
+                onClick={() => onPlay(item)}
+                className="block w-full text-left disabled:cursor-not-allowed"
+                disabled={!hasVideo}
+                aria-label={hasVideo ? `Play ${item.title}` : `${item.title} video coming soon`}
+            >
+                <Poster
+                    color={item.color}
+                    label={kind}
+                    title={item.title}
+                    thumbnail={item.thumbnail}
+                    viewCount={item.viewCount}
+                    likeCount={item.likeCount}
+                />
+            </button>
+            <div className="p-4">
+                <div className="mb-2 flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-wide text-slate-500">
+                    {kind ? <span>{kind}</span> : <span />}
+                    <span>{item.duration}</span>
+                </div>
+                <h3 className="text-base font-black leading-snug text-slate-950">{item.title}</h3>
+                {item.summary && <p className="mt-2 text-sm leading-6 text-slate-600">{item.summary}</p>}
+                {!hasVideo && (
+                    <p className="mt-3 rounded-md bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600">
+                        Add YouTube video ID to enable in-site playback.
+                    </p>
+                )}
+            </div>
+        </article>
+    );
+}
+
+function PlayerModal({ video, onClose }) {
+    if (!video) {
+        return null;
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
+            <div className="w-full max-w-4xl overflow-hidden rounded-lg bg-slate-950 shadow-2xl">
+                <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 text-white">
+                    <p className="truncate text-sm font-bold">{video.title}</p>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="flex size-9 items-center justify-center rounded-full bg-white/10 text-xl font-bold hover:bg-white/20"
+                        aria-label="Close video player"
+                    >
+                        ×
+                    </button>
+                </div>
+                <iframe
+                    className="aspect-video w-full"
+                    src={youtubeEmbedUrl(video.videoId)}
+                    title={video.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowFullScreen
+                />
+            </div>
+        </div>
+    );
+}
+
+function decorateVideos(videos, prefix) {
+    return videos.map((video, index) => ({
+        ...video,
+        episode: prefix === 'Video' ? video.episode : video.episode ?? `${prefix} ${String(index + 1).padStart(2, '0')}`,
+        tag: video.tag ?? 'Funny Short',
+        color: video.color ?? posterColors[index % posterColors.length],
+        summary: video.summary || 'Watch this video from Fun with AI directly inside the site.',
+    }));
+}
+
+export default function Welcome({ channel = null, videos = [], episodes = [], shorts = [], playlists = [], featuredChintuVideo = null }) {
+    const defaultLibraryTab = videos.length >= 4 ? 'videos' : 'shorts';
+    const [activeTab, setActiveTab] = useState(defaultLibraryTab);
+    const [libraryPages, setLibraryPages] = useState({ videos: 1, shorts: 1 });
+    const [playingVideo, setPlayingVideo] = useState(null);
+    const [playlistsOpen, setPlaylistsOpen] = useState(false);
+    const playlistsMenuRef = useRef(null);
+    const playlistsCloseTimerRef = useRef(null);
+
+    const liveVideos = useMemo(() => decorateVideos(videos.length ? videos : episodes, 'Video'), [episodes, videos]);
+    const featuredChintuItems = useMemo(
+        () => decorateVideos(featuredChintuVideo ? [featuredChintuVideo] : [], 'Episode'),
+        [featuredChintuVideo],
+    );
+    const liveShorts = useMemo(() => decorateVideos(shorts, 'Short'), [shorts]);
+    const videoItems = liveVideos;
+    const shortItems = liveShorts;
+    const playlistItems = playlists.slice(0, 5);
+    const visibleItems = useMemo(
+        () => (activeTab === 'videos' ? videoItems : shortItems),
+        [activeTab, shortItems, videoItems],
+    );
+    const currentLibraryPage = libraryPages[activeTab] ?? 1;
+    const totalLibraryPages = Math.max(1, Math.ceil(visibleItems.length / libraryPageSize));
+    const paginatedVisibleItems = useMemo(() => {
+        const start = (currentLibraryPage - 1) * libraryPageSize;
+
+        return visibleItems.slice(start, start + libraryPageSize);
+    }, [currentLibraryPage, visibleItems]);
+    const latestFeature = featuredChintuItems[0] ?? videoItems[0] ?? featuredEpisode;
+
+    useEffect(() => {
+        function handleClickOutside(event) {
+            if (playlistsMenuRef.current && !playlistsMenuRef.current.contains(event.target)) {
+                setPlaylistsOpen(false);
+            }
+        }
+
+        document.addEventListener('mousedown', handleClickOutside);
+
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    useEffect(() => {
+        if (currentLibraryPage > totalLibraryPages) {
+            setLibraryPages((pages) => ({
+                ...pages,
+                [activeTab]: totalLibraryPages,
+            }));
+        }
+    }, [activeTab, currentLibraryPage, totalLibraryPages]);
+
+    function openPlaylistsMenu() {
+        window.clearTimeout(playlistsCloseTimerRef.current);
+        setPlaylistsOpen(true);
+    }
+
+    function scheduleClosePlaylistsMenu() {
+        playlistsCloseTimerRef.current = window.setTimeout(() => {
+            setPlaylistsOpen(false);
+        }, 180);
+    }
+
+    function setLibraryPage(page) {
+        const nextPage = Math.min(Math.max(page, 1), totalLibraryPages);
+
+        setLibraryPages((pages) => ({
+            ...pages,
+            [activeTab]: nextPage,
+        }));
+    }
+
+    return (
+        <>
+            <Head title="Fun with AI">
+                <meta
+                    name="description"
+                    content="Watch funny AI shorts and episode-wise Chintu aur Mastipur stories from Fun with AI."
+                />
+            </Head>
+
+            <main className="min-h-screen bg-blue-50 text-slate-950">
+                <header className="sticky top-0 z-40 border-b border-blue-100 bg-white/95 shadow-sm backdrop-blur">
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
+                        <a href="/" className="flex min-w-0 items-center gap-2.5">
+                            <img
+                                src="/logo.png"
+                                alt="Fun with AI"
+                                className="size-10 shrink-0 rounded-lg object-cover sm:size-12"
+                            />
+                            <div className="min-w-0">
+                                <h1 className="truncate text-lg font-black tracking-normal text-slate-950 sm:text-xl">
+                                    {channel?.title ?? 'Chintu aur Mastipur'}
+                                </h1>
+                                <p className="hidden truncate text-xs font-bold text-blue-600 sm:block sm:text-sm">
+                                    AI Animated Shorts, Stories & Entertainment.
+                                </p>
+                            </div>
+                        </a>
+                        <div className="flex shrink-0 items-center justify-end gap-2">
+                            <a
+                                href="/chintu-aur-mastipur"
+                                className="hidden rounded-full px-3.5 py-1.5 text-sm font-black text-blue-700 transition hover:bg-blue-50 sm:inline-flex"
+                            >
+                                Chintu aur Mastipur
+                            </a>
+                            <div
+                                ref={playlistsMenuRef}
+                                className="relative"
+                                onMouseEnter={openPlaylistsMenu}
+                                onMouseLeave={scheduleClosePlaylistsMenu}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={openPlaylistsMenu}
+                                    className="rounded-full px-3.5 py-1.5 text-sm font-black text-blue-700 transition hover:bg-blue-50"
+                                    aria-expanded={playlistsOpen}
+                                >
+                                    Playlists
+                                </button>
+                                {playlistsOpen && (
+                                    <div className="absolute right-0 top-full z-50 w-72 pt-3">
+                                        <div className="overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-blue-100">
+                                        {playlists.length > 0 ? (
+                                            playlists.map((playlist) => (
+                                                <a
+                                                    key={playlist.id}
+                                                    href={playlist.url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="flex gap-3 border-b border-blue-50 p-3 text-left transition last:border-b-0 hover:bg-blue-50"
+                                                >
+                                                    {playlist.thumbnail && (
+                                                        <img
+                                                            src={playlist.thumbnail}
+                                                            alt=""
+                                                            className="h-12 w-16 shrink-0 rounded-md object-cover"
+                                                        />
+                                                    )}
+                                                    <span className="min-w-0">
+                                                        <span className="block truncate text-sm font-black text-slate-950">
+                                                            {playlist.title}
+                                                        </span>
+                                                        <span className="text-xs font-semibold text-slate-500">
+                                                            {playlist.videoCount} videos
+                                                        </span>
+                                                    </span>
+                                                </a>
+                                            ))
+                                        ) : (
+                                            <span className="block p-4 text-sm font-semibold text-slate-600">
+                                                No public playlists found.
+                                            </span>
+                                        )}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            <a
+                                href="https://www.youtube.com/@ai-ke-sath-fun"
+                                target="_blank"
+                                rel="noreferrer"
+                                className="rounded-full bg-blue-600 px-3.5 py-1.5 text-sm font-black text-white shadow-sm transition hover:bg-blue-700"
+                            >
+                                Subscribe
+                            </a>
+                        </div>
+                    </div>
+                </header>
+
+                <section className="relative overflow-hidden bg-blue-950 text-white">
+                    <div className="absolute inset-0">
+                        <div className="h-full w-full bg-[linear-gradient(135deg,#1e3a8a_0%,#2563eb_45%,#eff6ff_100%)]" />
+                    </div>
+                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_20%,rgba(255,255,255,0.24),transparent_28%),radial-gradient(circle_at_85%_30%,rgba(14,165,233,0.28),transparent_30%)]" />
+                    <div className="relative mx-auto flex min-h-[calc(100svh-57px)] max-w-7xl flex-col px-4 py-1 sm:px-8 md:min-h-[calc(100vh-57px)] lg:px-10">
+                        <div className="grid flex-1 items-start justify-items-center gap-3 pt-3 md:grid-cols-[0.9fr_1.1fr] md:items-center md:justify-items-stretch md:gap-6 md:py-3 lg:py-3.5">
+                            <div className="text-center md:hidden">
+                                <p className="mb-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-blue-50 ring-1 ring-white/25">
+                                    Funny AI shorts + Chintu episodes
+                                </p>
+                                <h2 className="text-2xl font-black leading-tight tracking-normal text-white">
+                                    AI wali hasi, Mastipur wali masti.
+                                </h2>
+                                <p className="mt-1.5 text-xs leading-5 text-blue-50">
+                                    Watch latest shorts and Chintu aur Mastipur stories in one place.
+                                </p>
+                            </div>
+                            <div className="hidden md:block">
+                                <p className="mb-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-blue-50 ring-1 ring-white/25 sm:text-sm">
+                                    Funny AI shorts + Chintu aur Mastipur episodes
+                                </p>
+                                <h2 className="max-w-3xl text-4xl font-black leading-[0.98] tracking-normal text-white sm:text-5xl lg:text-6xl">
+                                    Your home for AI comedy stories.
+                                </h2>
+                                <p className="mt-4 max-w-2xl text-sm leading-6 text-blue-50 sm:text-base">
+                                    Watch the latest Fun with AI uploads in one place: quick comedy shorts for instant
+                                    laughs and longer Chintu aur Mastipur episodes for story-style entertainment.
+                                </p>
+                                <div className="mt-5 flex flex-wrap gap-3">
+                                    <a
+                                        href="#videos"
+                                        onClick={() => setActiveTab('videos')}
+                                        className="rounded-full bg-white px-5 py-2.5 text-sm font-black text-blue-700 shadow-lg transition hover:bg-blue-50"
+                                    >
+                                        Watch Videos
+                                    </a>
+                                    <a
+                                        href="#videos"
+                                        onClick={() => setActiveTab('shorts')}
+                                        className="rounded-full bg-blue-500/30 px-5 py-2.5 text-sm font-black text-white ring-1 ring-white/30 transition hover:bg-blue-500/45"
+                                    >
+                                        Funny Shorts
+                                    </a>
+                                </div>
+                            </div>
+
+                            {latestFeature.videoId && (
+                            <div className="w-full max-w-md rounded-lg bg-white p-1.5 text-slate-950 shadow-2xl ring-1 ring-white/40 md:max-w-none md:p-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => latestFeature.videoId && setPlayingVideo(latestFeature)}
+                                    disabled={!latestFeature.videoId}
+                                    className="block w-full text-left disabled:cursor-not-allowed"
+                                    aria-label={
+                                        latestFeature.videoId
+                                            ? `Play ${latestFeature.title}`
+                                            : `${latestFeature.title} video coming soon`
+                                    }
+                                >
+                                    <Poster
+                                        color={latestFeature.color ?? 'from-blue-700 via-sky-500 to-cyan-300'}
+                                        label={null}
+                                        title={latestFeature.title ?? featuredEpisode.title}
+                                        thumbnail={latestFeature.thumbnail}
+                                        showTitle={false}
+                                        viewCount={latestFeature.viewCount}
+                                        likeCount={latestFeature.likeCount}
+                                    />
+                                </button>
+                                <div className="p-2 sm:p-4">
+                                    <div className="mb-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600 sm:mb-2 sm:text-xs">
+                                        <span>{featuredEpisode.type}</span>
+                                        <span>{latestFeature.duration ?? featuredEpisode.duration}</span>
+                                    </div>
+                                    <h3 className="text-lg font-black leading-snug sm:text-2xl">{latestFeature.title ?? featuredEpisode.title}</h3>
+                                    <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-600 sm:mt-2 sm:line-clamp-none sm:text-sm">
+                                        {latestFeature.summary ?? featuredEpisode.description}
+                                    </p>
+                                    <a
+                                        href="/chintu-aur-mastipur"
+                                        className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-1.5 text-sm font-black text-white transition hover:bg-blue-700 md:hidden"
+                                    >
+                                        Chintu aur Mastipur
+                                    </a>
+                                </div>
+                            </div>
+                            )}
+                        </div>
+                    </div>
+                </section>
+
+                <section className="mx-auto max-w-7xl px-5 pb-10 pt-8 sm:px-8 lg:px-10" id="playlists" aria-label="Playlists">
+                    <div className="mb-4 flex items-end justify-between gap-4">
+                        <div>
+                            <p className="text-sm font-black uppercase tracking-[0.2em] text-blue-600">
+                                Playlists
+                            </p>
+                            <h2 className="mt-1 text-2xl font-black tracking-normal sm:text-3xl">
+                                From YouTube
+                            </h2>
+                        </div>
+                    </div>
+
+                    {playlistItems.length > 0 ? (
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                            {playlistItems.map((playlist) => (
+                                <a
+                                    key={playlist.id}
+                                    href={playlist.url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="group overflow-hidden rounded-lg bg-white text-left shadow-sm ring-1 ring-blue-100 transition hover:-translate-y-0.5 hover:shadow-lg"
+                                >
+                                    <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
+                                        {playlist.thumbnail && (
+                                        <img
+                                            src={playlist.thumbnail}
+                                            alt=""
+                                            className="absolute inset-0 h-full w-full object-cover"
+                                            loading="lazy"
+                                        />
+                                        )}
+                                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
+                                        <span className="absolute bottom-2 right-2 rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-black text-white">
+                                            {playlist.videoCount} videos
+                                        </span>
+                                    </div>
+                                    <div className="p-3">
+                                        <h3 className="line-clamp-2 text-sm font-black leading-snug text-slate-950">
+                                            {playlist.title}
+                                        </h3>
+                                        {playlist.description && (
+                                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
+                                                {playlist.description}
+                                            </p>
+                                        )}
+                                    </div>
+                                </a>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="rounded-lg bg-white p-6 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-blue-100">
+                            No public YouTube playlists found yet.
+                        </div>
+                    )}
+                </section>
+
+                <section className="bg-white" id="videos">
+                    <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
+                    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                        <div>
+                            <p className="text-sm font-black uppercase tracking-[0.2em] text-blue-600">
+                                Video Library
+                            </p>
+                            <h2 className="mt-2 text-3xl font-black tracking-normal sm:text-4xl">
+                                Watch what is new
+                            </h2>
+                        </div>
+                        <div className="grid grid-cols-2 rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200">
+                            {[
+                                ['videos', 'Videos'],
+                                ['shorts', 'Shorts'],
+                            ].map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => setActiveTab(value)}
+                                    className={`rounded-full px-5 py-2 text-sm font-black transition ${
+                                        activeTab === value
+                                            ? 'bg-blue-600 text-white'
+                                            : 'text-slate-600 hover:text-blue-700'
+                                    }`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                        {paginatedVisibleItems.map((item) => (
+                            <VideoCard
+                                key={`${activeTab}-${item.title}`}
+                                item={item}
+                                kind={activeTab === 'videos' ? null : item.tag}
+                                onPlay={setPlayingVideo}
+                            />
+                        ))}
+                    </div>
+                    {visibleItems.length > 0 && (
+                        <CompactPagination
+                            page={currentLibraryPage}
+                            totalPages={totalLibraryPages}
+                            onPageChange={setLibraryPage}
+                        />
+                    )}
+                    {visibleItems.length === 0 && (
+                        <div className="rounded-lg bg-white p-6 text-center text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-blue-100">
+                            No live {activeTab === 'videos' ? 'videos' : 'shorts'} found yet.
+                        </div>
+                    )}
+                    </div>
+                </section>
+
+                <footer className="bg-blue-950 px-5 py-2 text-center text-white sm:px-8 lg:px-10">
+                    <div className="mx-auto max-w-3xl">
+                        
+                        <h2 className="mt-1 text-xl font-black">{channel?.title ?? 'Fun with AI'}</h2>
+                        <p className="mt-2 text-sm font-semibold text-blue-100">
+                            AI Animated Shorts, Stories & Entertainment.
+                        </p>
+                    </div>
+                </footer>
+
+            </main>
+
+            <PlayerModal video={playingVideo} onClose={() => setPlayingVideo(null)} />
+        </>
+    );
+}

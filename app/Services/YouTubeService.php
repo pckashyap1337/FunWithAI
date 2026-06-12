@@ -1,0 +1,283 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+
+class YouTubeService
+{
+    private const BASE_URL = 'https://www.googleapis.com/youtube/v3';
+
+    public function homepageData(): array
+    {
+        return Cache::remember('youtube.homepage.v1', now()->addMinutes(45), function () {
+            $channel = $this->channel();
+            $videos = $channel ? $this->uploads($channel['uploadsPlaylistId']) : [];
+            $playlists = $channel ? $this->playlists($channel['id']) : [];
+            $chintuPlaylist = collect($playlists)->first(
+                fn ($playlist) => Str::lower($playlist['title']) === 'chintu aur mastipur'
+            );
+            $chintuPlaylistVideos = $chintuPlaylist ? $this->playlistVideos($chintuPlaylist['id']) : [];
+
+            return [
+                'channel' => $channel,
+                'episodes' => array_values(array_filter($videos, fn ($video) => $video['kind'] === 'episode')),
+                'videos' => array_values(array_filter($videos, fn ($video) => $video['kind'] === 'video')),
+                'chintuEpisodes' => $chintuPlaylistVideos ?: array_values(array_filter($videos, fn ($video) => $this->isChintuMastipurEpisode($video))),
+                'featuredChintuVideo' => $chintuPlaylistVideos[0] ?? null,
+                'shorts' => array_values(array_filter($videos, fn ($video) => $video['kind'] === 'short')),
+                'playlists' => $playlists,
+            ];
+        });
+    }
+
+    public function chintuAurMastipurData(): array
+    {
+        $data = $this->homepageData();
+
+        return [
+            'channel' => $data['channel'],
+            'episodes' => $data['chintuEpisodes'],
+        ];
+    }
+
+    private function channel(): ?array
+    {
+        $apiKey = config('services.youtube.api_key');
+
+        if (! $apiKey) {
+            return null;
+        }
+
+        $response = Http::acceptJson()->get(self::BASE_URL.'/channels', [
+            'part' => 'id,snippet,contentDetails,statistics',
+            'forHandle' => config('services.youtube.handle'),
+            'key' => $apiKey,
+        ]);
+
+        if (! $response->successful() || empty($response->json('items.0'))) {
+            return null;
+        }
+
+        $item = $response->json('items.0');
+
+        return [
+            'id' => $item['id'],
+            'title' => $item['snippet']['title'] ?? 'Fun With AI',
+            'description' => $item['snippet']['description'] ?? null,
+            'thumbnail' => $item['snippet']['thumbnails']['high']['url']
+                ?? $item['snippet']['thumbnails']['default']['url']
+                ?? null,
+            'subscriberCount' => $item['statistics']['subscriberCount'] ?? null,
+            'videoCount' => $item['statistics']['videoCount'] ?? null,
+            'uploadsPlaylistId' => config('services.youtube.uploads_playlist_id')
+                ?: ($item['contentDetails']['relatedPlaylists']['uploads'] ?? null),
+        ];
+    }
+
+    private function uploads(?string $playlistId): array
+    {
+        $apiKey = config('services.youtube.api_key');
+
+        if (! $apiKey || ! $playlistId) {
+            return [];
+        }
+
+        $response = Http::acceptJson()->get(self::BASE_URL.'/playlistItems', [
+            'part' => 'snippet,contentDetails',
+            'playlistId' => $playlistId,
+            'maxResults' => 24,
+            'key' => $apiKey,
+        ]);
+
+        if (! $response->successful()) {
+            return [];
+        }
+
+        $items = collect($response->json('items', []))
+            ->filter(fn ($item) => ($item['snippet']['title'] ?? '') !== 'Private video')
+            ->filter(fn ($item) => ($item['snippet']['title'] ?? '') !== 'Deleted video')
+            ->values();
+
+        $videoIds = $items
+            ->map(fn ($item) => $item['contentDetails']['videoId'] ?? null)
+            ->filter()
+            ->values();
+
+        $details = $this->videoDetails($videoIds->all());
+
+        return $items->map(function ($item) use ($details) {
+            $videoId = $item['contentDetails']['videoId'] ?? '';
+            $detail = $details[$videoId] ?? [];
+            $durationSeconds = $this->durationToSeconds($detail['contentDetails']['duration'] ?? 'PT0S');
+            $title = $item['snippet']['title'] ?? 'Untitled video';
+
+            return [
+                'title' => $title,
+                'summary' => Str::limit($item['snippet']['description'] ?? '', 135),
+                'duration' => $this->formatDuration($durationSeconds),
+                'durationSeconds' => $durationSeconds,
+                'publishedAt' => $item['snippet']['publishedAt'] ?? null,
+                'thumbnail' => $item['snippet']['thumbnails']['maxres']['url']
+                    ?? $item['snippet']['thumbnails']['high']['url']
+                    ?? $item['snippet']['thumbnails']['medium']['url']
+                    ?? null,
+                'videoId' => $videoId,
+                'kind' => $this->classifyVideo($title, $durationSeconds),
+                'viewCount' => $detail['statistics']['viewCount'] ?? null,
+                'likeCount' => $detail['statistics']['likeCount'] ?? null,
+            ];
+        })->all();
+    }
+
+    private function playlists(?string $channelId): array
+    {
+        $apiKey = config('services.youtube.api_key');
+
+        if (! $apiKey || ! $channelId) {
+            return [];
+        }
+
+        $response = Http::acceptJson()->get(self::BASE_URL.'/playlists', [
+            'part' => 'snippet,contentDetails',
+            'channelId' => $channelId,
+            'maxResults' => 25,
+            'key' => $apiKey,
+        ]);
+
+        if (! $response->successful()) {
+            return [];
+        }
+
+        return collect($response->json('items', []))
+            ->map(fn ($item) => [
+                'id' => $item['id'],
+                'title' => $item['snippet']['title'] ?? 'Untitled playlist',
+                'description' => Str::limit($item['snippet']['description'] ?? '', 120),
+                'thumbnail' => $item['snippet']['thumbnails']['high']['url']
+                    ?? $item['snippet']['thumbnails']['medium']['url']
+                    ?? $item['snippet']['thumbnails']['default']['url']
+                    ?? null,
+                'videoCount' => $item['contentDetails']['itemCount'] ?? 0,
+                'url' => 'https://www.youtube.com/playlist?list='.$item['id'],
+            ])
+            ->all();
+    }
+
+    private function playlistVideos(string $playlistId): array
+    {
+        $apiKey = config('services.youtube.api_key');
+
+        if (! $apiKey) {
+            return [];
+        }
+
+        $response = Http::acceptJson()->get(self::BASE_URL.'/playlistItems', [
+            'part' => 'snippet,contentDetails',
+            'playlistId' => $playlistId,
+            'maxResults' => 12,
+            'key' => $apiKey,
+        ]);
+
+        if (! $response->successful()) {
+            return [];
+        }
+
+        $items = collect($response->json('items', []))
+            ->filter(fn ($item) => ! in_array($item['snippet']['title'] ?? '', ['Private video', 'Deleted video'], true))
+            ->values();
+
+        $videoIds = $items
+            ->map(fn ($item) => $item['contentDetails']['videoId'] ?? null)
+            ->filter()
+            ->values();
+
+        $details = $this->videoDetails($videoIds->all());
+
+        return $items->map(function ($item) use ($details) {
+            $videoId = $item['contentDetails']['videoId'] ?? '';
+            $detail = $details[$videoId] ?? [];
+            $durationSeconds = $this->durationToSeconds($detail['contentDetails']['duration'] ?? 'PT0S');
+            $title = $item['snippet']['title'] ?? 'Untitled video';
+
+            return [
+                'title' => $title,
+                'summary' => Str::limit($item['snippet']['description'] ?? '', 135),
+                'duration' => $this->formatDuration($durationSeconds),
+                'durationSeconds' => $durationSeconds,
+                'publishedAt' => $item['snippet']['publishedAt'] ?? null,
+                'thumbnail' => $item['snippet']['thumbnails']['maxres']['url']
+                    ?? $item['snippet']['thumbnails']['high']['url']
+                    ?? $item['snippet']['thumbnails']['medium']['url']
+                    ?? null,
+                'videoId' => $videoId,
+                'kind' => 'video',
+                'viewCount' => $detail['statistics']['viewCount'] ?? null,
+                'likeCount' => $detail['statistics']['likeCount'] ?? null,
+            ];
+        })->all();
+    }
+
+    private function videoDetails(array $videoIds): array
+    {
+        $apiKey = config('services.youtube.api_key');
+
+        if (! $apiKey || empty($videoIds)) {
+            return [];
+        }
+
+        $response = Http::acceptJson()->get(self::BASE_URL.'/videos', [
+            'part' => 'contentDetails,statistics',
+            'id' => implode(',', $videoIds),
+            'key' => $apiKey,
+        ]);
+
+        if (! $response->successful()) {
+            return [];
+        }
+
+        return collect($response->json('items', []))
+            ->keyBy('id')
+            ->all();
+    }
+
+    private function classifyVideo(string $title, int $durationSeconds): string
+    {
+        $title = Str::lower($title);
+
+        if ($durationSeconds > 60) {
+            return 'video';
+        }
+
+        return 'short';
+    }
+
+    private function isChintuMastipurEpisode(array $video): bool
+    {
+        $title = Str::lower($video['title'] ?? '');
+
+        return ($video['durationSeconds'] ?? 0) >= 90
+            && Str::contains($title, ['chintu', 'mastipur', 'चिंटू', 'मस्तीपुर', 'episode', 'एपिसोड']);
+    }
+
+    private function durationToSeconds(string $duration): int
+    {
+        if (! preg_match('/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/', $duration, $matches)) {
+            return 0;
+        }
+
+        return ((int) ($matches[1] ?? 0) * 3600)
+            + ((int) ($matches[2] ?? 0) * 60)
+            + (int) ($matches[3] ?? 0);
+    }
+
+    private function formatDuration(int $seconds): string
+    {
+        $minutes = intdiv($seconds, 60);
+        $remainingSeconds = $seconds % 60;
+
+        return sprintf('%d:%02d', $minutes, $remainingSeconds);
+    }
+}

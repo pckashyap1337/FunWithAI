@@ -12,7 +12,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        config([
+            'session.driver' => env('SESSION_DRIVER', 'file'),
+            'cache.default' => env('CACHE_STORE', 'file'),
+            'queue.default' => env('QUEUE_CONNECTION', 'sync'),
+            'queue.failed.driver' => env('QUEUE_FAILED_DRIVER', 'file'),
+        ]);
     }
 
     /**

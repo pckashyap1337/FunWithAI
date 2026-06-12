@@ -187,9 +187,6 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                                                 />
                                             )}
                                             <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-                                            <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1 text-xs font-black uppercase tracking-wide text-blue-700">
-                                                Episode {String((page - 1) * episodePageSize + index + 1).padStart(2, '0')}
-                                            </span>
                                             <span className="absolute bottom-3 right-3 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">
                                                 {episode.duration}
                                             </span>

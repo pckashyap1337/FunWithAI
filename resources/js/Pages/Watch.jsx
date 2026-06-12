@@ -135,48 +135,51 @@ function Player({ video, previousUrl, nextUrl }) {
         shellRef.current?.requestFullscreen?.();
     }
 
+    const controlButtonClass =
+        'flex size-9 items-center justify-center rounded-full bg-slate-950/75 text-xs font-black text-white shadow-lg ring-1 ring-white/15 transition hover:bg-white hover:text-blue-700 focus:bg-white focus:text-blue-700';
+
     return (
         <section className={isLarge ? 'lg:col-span-2' : ''}>
             <div
                 ref={shellRef}
-                className="overflow-hidden rounded-lg bg-slate-950 shadow-xl ring-1 ring-blue-100"
+                className="group relative overflow-hidden rounded-lg bg-slate-950 shadow-xl ring-1 ring-blue-100"
             >
                 <div className="h-[46svh] min-h-[220px] max-h-[420px] w-full sm:aspect-video sm:h-auto sm:max-h-none">
                     <div ref={mountRef} className="h-full w-full" />
                 </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 bg-slate-950 p-2 text-white">
-                    <button type="button" onClick={play} className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-blue-700">
-                        Play
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-3 pb-3 pt-10 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    <button type="button" onClick={play} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Play">
+                        ▶
                     </button>
-                    <button type="button" onClick={pause} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
-                        Pause
+                    <button type="button" onClick={pause} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Pause">
+                        ❚❚
                     </button>
-                    <button type="button" onClick={() => seekBy(-10)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
-                        -10s
+                    <button type="button" onClick={() => seekBy(-10)} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Back 10 seconds">
+                        -10
                     </button>
-                    <button type="button" onClick={() => seekBy(10)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
-                        +10s
+                    <button type="button" onClick={() => seekBy(10)} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Forward 10 seconds">
+                        +10
                     </button>
-                    <button type="button" onClick={toggleMute} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
-                        Mute
+                    <button type="button" onClick={toggleMute} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Mute or unmute">
+                        🔇
                     </button>
                     {previousUrl && (
-                        <a href={previousUrl} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
-                            Prev
+                        <a href={previousUrl} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Previous video">
+                            ‹
                         </a>
                     )}
                     {nextUrl && (
-                        <a href={nextUrl} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
-                            Next
+                        <a href={nextUrl} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Next video">
+                            ›
                         </a>
                     )}
-                    <button type="button" onClick={() => setIsLarge((value) => !value)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
-                        {isLarge ? 'Minimize' : 'Maximize'}
+                    <button type="button" onClick={() => setIsLarge((value) => !value)} className={`pointer-events-auto ${controlButtonClass}`} aria-label={isLarge ? 'Minimize player' : 'Maximize player'}>
+                        {isLarge ? '−' : '＋'}
                     </button>
-                    <button type="button" onClick={fullscreen} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
-                        Fullscreen
+                    <button type="button" onClick={fullscreen} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Fullscreen">
+                        ⛶
                     </button>
-                    {!isReady && <span className="text-xs font-bold text-white/60">Loading player...</span>}
+                    {!isReady && <span className="pointer-events-auto rounded-full bg-slate-950/75 px-3 py-2 text-xs font-bold text-white/80">Loading...</span>}
                 </div>
             </div>
         </section>
@@ -221,9 +224,6 @@ function VideoCard({ video, href }) {
                     <img src={video.thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-                <div className="absolute left-3 bottom-3 flex size-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg">
-                    <span className="ml-0.5 text-sm">▶</span>
-                </div>
                 <span className="absolute bottom-3 right-3 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">
                     {video.duration}
                 </span>
@@ -274,7 +274,7 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                                     {channel?.title ?? 'Fun with AI'}
                                 </p>
                                 <p className="hidden truncate text-xs font-bold text-blue-600 sm:block sm:text-sm">
-                                    Video player
+                                    AI Animated Shorts, Stories & Entertainment.
                                 </p>
                             </div>
                         </a>

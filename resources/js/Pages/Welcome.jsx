@@ -305,6 +305,28 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                         </a>
                         <div className="flex shrink-0 items-center justify-end gap-2">
                             <a
+                                href="/refresh-youtube"
+                                className="flex size-9 items-center justify-center rounded-full text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50"
+                                aria-label="Refresh YouTube videos"
+                                title="Refresh YouTube videos"
+                            >
+                                <svg
+                                    className="size-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.4"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M20 6v5h-5" />
+                                    <path d="M4 18v-5h5" />
+                                    <path d="M18.5 9A7 7 0 0 0 6.3 6.9L4 9" />
+                                    <path d="M5.5 15A7 7 0 0 0 17.7 17.1L20 15" />
+                                </svg>
+                            </a>
+                            <a
                                 href="/chintu-aur-mastipur"
                                 className="hidden rounded-full px-3.5 py-1.5 text-sm font-black text-blue-700 transition hover:bg-blue-50 sm:inline-flex"
                             >

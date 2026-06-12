@@ -9,10 +9,11 @@ use Illuminate\Support\Str;
 class YouTubeService
 {
     private const BASE_URL = 'https://www.googleapis.com/youtube/v3';
+    private const HOMEPAGE_CACHE_KEY = 'youtube.homepage.v1';
 
     public function homepageData(): array
     {
-        return Cache::remember('youtube.homepage.v1', now()->addMinutes(45), function () {
+        return Cache::remember(self::HOMEPAGE_CACHE_KEY, now()->addMinutes(45), function () {
             $channel = $this->channel();
             $videos = $channel ? $this->uploads($channel['uploadsPlaylistId']) : [];
             $playlists = $channel ? $this->playlists($channel['id']) : [];
@@ -31,6 +32,11 @@ class YouTubeService
                 'playlists' => $playlists,
             ];
         });
+    }
+
+    public function refreshHomepageData(): void
+    {
+        Cache::forget(self::HOMEPAGE_CACHE_KEY);
     }
 
     public function chintuAurMastipurData(): array

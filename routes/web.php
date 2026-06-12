@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', HomeController::class)->name('home');
+Route::get('/refresh-youtube', [HomeController::class, 'refresh'])->middleware('throttle:6,1')->name('youtube.refresh');
 Route::get('/chintu-aur-mastipur', ChintuAurMastipurController::class)->name('chintu-aur-mastipur');
 
 Route::get('/dashboard', function () {

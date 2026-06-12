@@ -296,7 +296,7 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                         nextUrl={nextVideo ? watchUrl(nextVideo, playlist, source) : null}
                     />
 
-                    <aside className="order-3 space-y-4 lg:order-none">
+                    <aside className="hidden space-y-4 lg:order-none lg:block">
                         <div className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-blue-100">
                             <div className="mb-3 flex items-center justify-between gap-3">
                                 <div>

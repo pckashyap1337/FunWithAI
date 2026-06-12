@@ -139,7 +139,7 @@ export default function PlaylistDetail({ channel = null, playlist = null, videos
                     </div>
                 </header>
 
-                <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
+                <section className="mx-auto max-w-7xl px-5 pb-10 pt-3 sm:px-8 lg:px-10">
                     <a href="/#playlists" className="mb-6 inline-flex text-sm font-black text-blue-700 hover:text-blue-900">
                         Back to Playlists
                     </a>

@@ -13,6 +13,7 @@ Route::get('/chintu-aur-mastipur', ChintuAurMastipurController::class)->name('ch
 Route::get('/playlists/{playlistId}', [PlaylistController::class, 'show'])
     ->where('playlistId', '[A-Za-z0-9_-]+')
     ->name('playlists.show');
+Route::get('/about', fn () => Inertia::render('About'))->name('about');
 Route::get('/privacy', fn () => Inertia::render('LegalPage', [
     'kind' => 'Privacy Policy',
     'updatedAt' => 'June 12, 2026',
@@ -25,6 +26,7 @@ Route::get('/sitemap.xml', function () {
     $urls = [
         ['loc' => url('/'), 'priority' => '1.0'],
         ['loc' => url('/chintu-aur-mastipur'), 'priority' => '0.8'],
+        ['loc' => url('/about'), 'priority' => '0.4'],
         ['loc' => url('/privacy'), 'priority' => '0.3'],
         ['loc' => url('/terms'), 'priority' => '0.3'],
     ];

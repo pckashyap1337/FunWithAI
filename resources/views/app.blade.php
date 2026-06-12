@@ -43,12 +43,24 @@
                 position: fixed;
                 inset: 0;
                 z-index: 9999;
-                display: grid;
-                place-items: center;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 48%, #dbeafe 100%);
                 color: #ffffff;
                 font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
                 transition: opacity 180ms ease, visibility 180ms ease;
+            }
+
+            #pwa-splash > div {
+                display: flex;
+                min-height: 100vh;
+                width: 100%;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+                text-align: center;
             }
 
             #pwa-splash.is-hidden {
@@ -83,7 +95,7 @@
     </head>
     <body class="font-sans antialiased">
         <div id="pwa-splash" aria-hidden="true">
-            <div style="text-align: center;">
+            <div>
                 <img src="/logo.png" alt="">
                 <strong>Fun with AI</strong>
                 <span>AI Animated Shorts, Stories & Entertainment.</span>

@@ -667,6 +667,7 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                             </p>
                         </div>
                         <nav className="flex items-center gap-4 text-sm font-black text-blue-100">
+                            <a href="/about" className="transition hover:text-white">About</a>
                             <a href="/privacy" className="transition hover:text-white">Privacy</a>
                             <a href="/terms" className="transition hover:text-white">Terms</a>
                         </nav>

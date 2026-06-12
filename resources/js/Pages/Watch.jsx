@@ -59,14 +59,81 @@ function loadYouTubeApi() {
     });
 }
 
+function Icon({ name }) {
+    const common = {
+        className: 'size-4',
+        viewBox: '0 0 24 24',
+        fill: 'none',
+        stroke: 'currentColor',
+        strokeWidth: '2.4',
+        strokeLinecap: 'round',
+        strokeLinejoin: 'round',
+        'aria-hidden': 'true',
+    };
+
+    const icons = {
+        play: <polygon points="8 5 19 12 8 19 8 5" fill="currentColor" stroke="none" />,
+        pause: (
+            <>
+                <path d="M8 5v14" />
+                <path d="M16 5v14" />
+            </>
+        ),
+        mute: (
+            <>
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                <path d="m22 9-6 6" />
+                <path d="m16 9 6 6" />
+            </>
+        ),
+        volume: (
+            <>
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                <path d="M16 9a5 5 0 0 1 0 6" />
+                <path d="M19 6a9 9 0 0 1 0 12" />
+            </>
+        ),
+        previous: (
+            <>
+                <path d="M19 20 9 12l10-8v16Z" fill="currentColor" stroke="none" />
+                <path d="M5 19V5" />
+            </>
+        ),
+        next: (
+            <>
+                <path d="m5 4 10 8-10 8V4Z" fill="currentColor" stroke="none" />
+                <path d="M19 5v14" />
+            </>
+        ),
+        fullscreen: (
+            <>
+                <path d="M8 3H3v5" />
+                <path d="M16 3h5v5" />
+                <path d="M21 16v5h-5" />
+                <path d="M3 16v5h5" />
+            </>
+        ),
+        minimize: (
+            <>
+                <path d="M8 3v5H3" />
+                <path d="M16 3v5h5" />
+                <path d="M21 16h-5v5" />
+                <path d="M3 16h5v5" />
+            </>
+        ),
+    };
+
+    return <svg {...common}>{icons[name]}</svg>;
+}
+
 function Player({ video, previousUrl, nextUrl }) {
     const mountRef = useRef(null);
     const shellRef = useRef(null);
     const playerRef = useRef(null);
     const [isReady, setIsReady] = useState(false);
-    const [isLarge, setIsLarge] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
 
     useEffect(() => {
         let cancelled = false;
@@ -108,6 +175,16 @@ function Player({ video, previousUrl, nextUrl }) {
             playerRef.current = null;
         };
     }, [video.videoId]);
+
+    useEffect(() => {
+        function syncFullscreenState() {
+            setIsFullscreen(document.fullscreenElement === shellRef.current);
+        }
+
+        document.addEventListener('fullscreenchange', syncFullscreenState);
+
+        return () => document.removeEventListener('fullscreenchange', syncFullscreenState);
+    }, []);
 
     function togglePlay() {
         if (isPlaying) {
@@ -158,15 +235,11 @@ function Player({ video, previousUrl, nextUrl }) {
         shell.requestFullscreen?.();
     }
 
-    function toggleLarge() {
-        setIsLarge((value) => !value);
-    }
-
     const controlButtonClass =
         'flex size-9 items-center justify-center rounded-full bg-slate-950/75 text-xs font-black text-white shadow-lg ring-1 ring-white/15 transition hover:bg-white hover:text-blue-700 focus:bg-white focus:text-blue-700';
 
     return (
-        <section className={`order-1 lg:order-none ${isLarge ? 'lg:col-span-2' : ''}`}>
+        <section className="order-1 lg:order-none">
             <div
                 ref={shellRef}
                 className="group relative overflow-hidden rounded-lg bg-slate-950 shadow-xl ring-1 ring-blue-100"
@@ -175,8 +248,8 @@ function Player({ video, previousUrl, nextUrl }) {
                     <div ref={mountRef} className="h-full w-full" />
                 </div>
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-wrap items-center justify-center gap-2 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-3 pb-3 pt-10 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-                    <button type="button" onClick={togglePlay} className={`pointer-events-auto ${controlButtonClass} w-14`} aria-label={isPlaying ? 'Pause' : 'Play'}>
-                        {isPlaying ? 'Pause' : 'Play'}
+                    <button type="button" onClick={togglePlay} className={`pointer-events-auto ${controlButtonClass}`} aria-label={isPlaying ? 'Pause' : 'Play'}>
+                        <Icon name={isPlaying ? 'pause' : 'play'} />
                     </button>
                     <button type="button" onClick={() => seekBy(-10)} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Back 10 seconds">
                         -10
@@ -184,24 +257,21 @@ function Player({ video, previousUrl, nextUrl }) {
                     <button type="button" onClick={() => seekBy(10)} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Forward 10 seconds">
                         +10
                     </button>
-                    <button type="button" onClick={toggleMute} className={`pointer-events-auto ${controlButtonClass} w-16`} aria-label={isMuted ? 'Unmute' : 'Mute'}>
-                        {isMuted ? 'Unmute' : 'Mute'}
+                    <button type="button" onClick={toggleMute} className={`pointer-events-auto ${controlButtonClass}`} aria-label={isMuted ? 'Unmute' : 'Mute'}>
+                        <Icon name={isMuted ? 'mute' : 'volume'} />
                     </button>
                     {previousUrl && (
                         <a href={previousUrl} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Previous video">
-                            Prev
+                            <Icon name="previous" />
                         </a>
                     )}
                     {nextUrl && (
                         <a href={nextUrl} className={`pointer-events-auto ${controlButtonClass}`} aria-label="Next video">
-                            Next
+                            <Icon name="next" />
                         </a>
                     )}
-                    <button type="button" onClick={toggleLarge} className={`pointer-events-auto ${controlButtonClass} w-14`} aria-label={isLarge ? 'Minimize player' : 'Maximize player'}>
-                        {isLarge ? 'Mini' : 'Max'}
-                    </button>
-                    <button type="button" onClick={fullscreen} className={`pointer-events-auto ${controlButtonClass} w-14`} aria-label="Fullscreen">
-                        Full
+                    <button type="button" onClick={fullscreen} className={`pointer-events-auto ${controlButtonClass}`} aria-label={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}>
+                        <Icon name={isFullscreen ? 'minimize' : 'fullscreen'} />
                     </button>
                     {!isReady && <span className="pointer-events-auto rounded-full bg-slate-950/75 px-3 py-2 text-xs font-bold text-white/80">Loading...</span>}
                 </div>

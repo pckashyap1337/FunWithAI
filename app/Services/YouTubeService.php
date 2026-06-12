@@ -103,6 +103,10 @@ class YouTubeService
             array_unshift($videos, $currentVideo);
         }
 
+        if (collect($videos)->where('videoId', '!=', $videoId)->isEmpty()) {
+            $videos = array_merge($videos, $this->fallbackWatchVideos($data, $videoId));
+        }
+
         $videos = collect($videos)
             ->unique(fn ($video) => $video['videoId'] ?? $video['title'])
             ->values()
@@ -115,6 +119,15 @@ class YouTubeService
             'videos' => $videos,
             'source' => $source,
         ];
+    }
+
+    private function fallbackWatchVideos(array $data, string $currentVideoId): array
+    {
+        return collect(array_merge($data['chintuEpisodes'], $data['videos'], $data['shorts']))
+            ->reject(fn ($video) => ($video['videoId'] ?? null) === $currentVideoId)
+            ->unique(fn ($video) => $video['videoId'] ?? $video['title'])
+            ->values()
+            ->all();
     }
 
     private function channel(): ?array

@@ -392,9 +392,7 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                                             playlists.map((playlist) => (
                                                 <a
                                                     key={playlist.id}
-                                                    href={playlist.url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
+                                                    href={playlist.internalUrl ?? `/playlists/${playlist.id}`}
                                                     className="flex gap-3 border-b border-blue-50 p-3 text-left transition last:border-b-0 hover:bg-blue-50"
                                                 >
                                                     {playlist.thumbnail && (
@@ -566,9 +564,7 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                             {playlistItems.map((playlist) => (
                                 <a
                                     key={playlist.id}
-                                    href={playlist.url}
-                                    target="_blank"
-                                    rel="noreferrer"
+                                    href={playlist.internalUrl ?? `/playlists/${playlist.id}`}
                                     className="group overflow-hidden rounded-lg bg-white text-left shadow-sm ring-1 ring-blue-100 transition hover:-translate-y-0.5 hover:shadow-lg"
                                 >
                                     <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">

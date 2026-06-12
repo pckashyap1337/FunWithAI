@@ -49,6 +49,23 @@ class YouTubeService
         ];
     }
 
+    public function playlistData(string $playlistId): ?array
+    {
+        return Cache::remember("youtube.playlist.{$playlistId}.v1", now()->addMinutes(45), function () use ($playlistId) {
+            $playlist = $this->playlist($playlistId);
+
+            if (! $playlist) {
+                return null;
+            }
+
+            return [
+                'channel' => $this->channel(),
+                'playlist' => $playlist,
+                'videos' => $this->playlistVideos($playlistId, 50),
+            ];
+        });
+    }
+
     private function channel(): ?array
     {
         $apiKey = config('services.youtube.api_key');
@@ -168,11 +185,47 @@ class YouTubeService
                     ?? null,
                 'videoCount' => $item['contentDetails']['itemCount'] ?? 0,
                 'url' => 'https://www.youtube.com/playlist?list='.$item['id'],
+                'internalUrl' => '/playlists/'.$item['id'],
             ])
             ->all();
     }
 
-    private function playlistVideos(string $playlistId): array
+    private function playlist(string $playlistId): ?array
+    {
+        $apiKey = config('services.youtube.api_key');
+
+        if (! $apiKey) {
+            return null;
+        }
+
+        $response = Http::acceptJson()->get(self::BASE_URL.'/playlists', [
+            'part' => 'snippet,contentDetails',
+            'id' => $playlistId,
+            'key' => $apiKey,
+        ]);
+
+        if (! $response->successful() || empty($response->json('items.0'))) {
+            return null;
+        }
+
+        $item = $response->json('items.0');
+
+        return [
+            'id' => $item['id'],
+            'title' => $item['snippet']['title'] ?? 'Untitled playlist',
+            'description' => Str::limit($item['snippet']['description'] ?? '', 220),
+            'thumbnail' => $item['snippet']['thumbnails']['maxres']['url']
+                ?? $item['snippet']['thumbnails']['high']['url']
+                ?? $item['snippet']['thumbnails']['medium']['url']
+                ?? $item['snippet']['thumbnails']['default']['url']
+                ?? null,
+            'videoCount' => $item['contentDetails']['itemCount'] ?? 0,
+            'url' => 'https://www.youtube.com/playlist?list='.$item['id'],
+            'internalUrl' => '/playlists/'.$item['id'],
+        ];
+    }
+
+    private function playlistVideos(string $playlistId, int $limit = 50): array
     {
         $apiKey = config('services.youtube.api_key');
 
@@ -180,19 +233,29 @@ class YouTubeService
             return [];
         }
 
-        $response = Http::acceptJson()->get(self::BASE_URL.'/playlistItems', [
-            'part' => 'snippet,contentDetails',
-            'playlistId' => $playlistId,
-            'maxResults' => 12,
-            'key' => $apiKey,
-        ]);
+        $items = collect();
+        $pageToken = null;
 
-        if (! $response->successful()) {
-            return [];
-        }
+        do {
+            $response = Http::acceptJson()->get(self::BASE_URL.'/playlistItems', [
+                'part' => 'snippet,contentDetails',
+                'playlistId' => $playlistId,
+                'maxResults' => min(50, $limit - $items->count()),
+                'pageToken' => $pageToken,
+                'key' => $apiKey,
+            ]);
 
-        $items = collect($response->json('items', []))
+            if (! $response->successful()) {
+                break;
+            }
+
+            $items = $items->merge($response->json('items', []));
+            $pageToken = $response->json('nextPageToken');
+        } while ($pageToken && $items->count() < $limit);
+
+        $items = $items
             ->filter(fn ($item) => ! in_array($item['snippet']['title'] ?? '', ['Private video', 'Deleted video'], true))
+            ->take($limit)
             ->values();
 
         $videoIds = $items

@@ -139,7 +139,7 @@ function Player({ video, previousUrl, nextUrl }) {
         'flex size-9 items-center justify-center rounded-full bg-slate-950/75 text-xs font-black text-white shadow-lg ring-1 ring-white/15 transition hover:bg-white hover:text-blue-700 focus:bg-white focus:text-blue-700';
 
     return (
-        <section className={`order-1 ${isLarge ? 'lg:col-span-2' : ''}`}>
+        <section className={`order-1 lg:order-none ${isLarge ? 'lg:col-span-2' : ''}`}>
             <div
                 ref={shellRef}
                 className="group relative overflow-hidden rounded-lg bg-slate-950 shadow-xl ring-1 ring-blue-100"

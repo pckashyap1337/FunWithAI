@@ -1,6 +1,9 @@
-const CACHE_NAME = 'fun-with-ai-v2';
+const STATIC_CACHE = 'fun-with-ai-static-v3';
+const PAGE_CACHE = 'fun-with-ai-pages-v3';
+const MEDIA_CACHE = 'fun-with-ai-media-v3';
 const STATIC_ASSETS = [
     '/',
+    '/offline',
     '/logo.png',
     '/pwa-icon-192.png',
     '/pwa-icon-512.png',
@@ -10,17 +13,86 @@ const STATIC_ASSETS = [
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
-        caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())
+        caches.open(STATIC_CACHE).then((cache) => cache.addAll(STATIC_ASSETS)).then(() => self.skipWaiting())
     );
 });
 
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) =>
-            Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+            Promise.all(
+                keys
+                    .filter((key) => ![STATIC_CACHE, PAGE_CACHE, MEDIA_CACHE].includes(key))
+                    .map((key) => caches.delete(key))
+            )
         ).then(() => self.clients.claim())
     );
 });
+
+async function trimCache(cacheName, maxItems) {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+
+    if (keys.length <= maxItems) {
+        return;
+    }
+
+    await cache.delete(keys[0]);
+    return trimCache(cacheName, maxItems);
+}
+
+async function networkFirstPage(request) {
+    const cache = await caches.open(PAGE_CACHE);
+
+    try {
+        const response = await fetch(request);
+
+        if (response.ok) {
+            cache.put(request, response.clone());
+            trimCache(PAGE_CACHE, 30);
+        }
+
+        return response;
+    } catch (error) {
+        return (await cache.match(request))
+            || (await caches.match('/offline'))
+            || (await caches.match('/'));
+    }
+}
+
+async function staleWhileRevalidate(request) {
+    const cached = await caches.match(request);
+    const cache = await caches.open(STATIC_CACHE);
+    const fresh = fetch(request)
+        .then((response) => {
+            if (response.ok) {
+                cache.put(request, response.clone());
+            }
+
+            return response;
+        })
+        .catch(() => cached || Response.error());
+
+    return cached || fresh;
+}
+
+async function cacheFirstMedia(request) {
+    const cached = await caches.match(request);
+
+    if (cached) {
+        return cached;
+    }
+
+    const response = await fetch(request).catch(() => Response.error());
+
+    if (response.ok || response.type === 'opaque') {
+        const cache = await caches.open(MEDIA_CACHE);
+        cache.put(request, response.clone());
+        trimCache(MEDIA_CACHE, 80);
+    }
+
+    return response;
+}
 
 self.addEventListener('fetch', (event) => {
     const request = event.request;
@@ -30,27 +102,18 @@ self.addEventListener('fetch', (event) => {
     }
 
     if (request.mode === 'navigate') {
-        event.respondWith(
-            fetch(request).catch(() => caches.match('/'))
-        );
+        event.respondWith(networkFirstPage(request));
         return;
     }
 
-    event.respondWith(
-        caches.match(request).then((cached) => {
-            if (cached) {
-                return cached;
-            }
+    const url = new URL(request.url);
 
-            return fetch(request).then((response) => {
-                const copy = response.clone();
+    if (request.destination === 'image') {
+        event.respondWith(cacheFirstMedia(request));
+        return;
+    }
 
-                if (response.ok && new URL(request.url).origin === self.location.origin) {
-                    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-                }
-
-                return response;
-            });
-        })
-    );
+    if (url.origin === self.location.origin) {
+        event.respondWith(staleWhileRevalidate(request));
+    }
 });

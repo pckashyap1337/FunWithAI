@@ -4,7 +4,9 @@ use App\Http\Controllers\ChintuAurMastipurController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PlaylistController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SeoController;
 use App\Http\Controllers\WatchController;
+use App\Services\YouTubeService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -17,6 +19,12 @@ Route::get('/playlists/{playlistId}', [PlaylistController::class, 'show'])
 Route::get('/watch/{videoId}', [WatchController::class, 'show'])
     ->where('videoId', '[A-Za-z0-9_-]+')
     ->name('watch.show');
+Route::get('/videos/{videoId}', [SeoController::class, 'video'])
+    ->where('videoId', '[A-Za-z0-9_-]+')
+    ->name('seo.videos.show');
+Route::get('/playlist/{playlistId}', [SeoController::class, 'playlist'])
+    ->where('playlistId', '[A-Za-z0-9_-]+')
+    ->name('seo.playlists.show');
 Route::get('/about', fn () => Inertia::render('About'))->name('about');
 Route::get('/privacy', fn () => Inertia::render('LegalPage', [
     'kind' => 'Privacy Policy',
@@ -26,7 +34,8 @@ Route::get('/terms', fn () => Inertia::render('LegalPage', [
     'kind' => 'Terms of Use',
     'updatedAt' => 'June 12, 2026',
 ]))->name('terms');
-Route::get('/sitemap.xml', function () {
+Route::view('/offline', 'offline')->name('offline');
+Route::get('/sitemap.xml', function (YouTubeService $youTube) {
     $urls = [
         ['loc' => url('/'), 'priority' => '1.0'],
         ['loc' => url('/chintu-aur-mastipur'), 'priority' => '0.8'],
@@ -34,6 +43,26 @@ Route::get('/sitemap.xml', function () {
         ['loc' => url('/privacy'), 'priority' => '0.3'],
         ['loc' => url('/terms'), 'priority' => '0.3'],
     ];
+
+    $data = $youTube->homepageData();
+
+    foreach ($data['playlists'] ?? [] as $playlist) {
+        if (! empty($playlist['id'])) {
+            $urls[] = ['loc' => route('seo.playlists.show', $playlist['id']), 'priority' => '0.6'];
+        }
+    }
+
+    $videos = collect(array_merge(
+        $data['chintuEpisodes'] ?? [],
+        $data['videos'] ?? [],
+        $data['shorts'] ?? [],
+    ))->unique(fn ($video) => $video['videoId'] ?? $video['title'])->values();
+
+    foreach ($videos as $video) {
+        if (! empty($video['videoId'])) {
+            $urls[] = ['loc' => route('seo.videos.show', $video['videoId']), 'priority' => '0.7'];
+        }
+    }
 
     return response()
         ->view('sitemap', ['urls' => $urls])

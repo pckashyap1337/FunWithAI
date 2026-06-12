@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import SiteFooter from '@/Components/SiteFooter';
 
 const funWithAiItems = [
     ['Funny AI shorts', 'Quick, playful videos made for mobile viewers who want a short laugh.'],
@@ -98,6 +99,7 @@ export default function About() {
                         </div>
                     </div>
                 </section>
+                <SiteFooter />
             </main>
         </>
     );

@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
+import SiteFooter from '@/Components/SiteFooter';
 
 const episodePageSize = 9;
 
@@ -152,18 +153,10 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                     </div>
                 </header>
 
-                <section className="bg-blue-950 text-white">
-                    <div className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
-                        <a href="/" className="text-sm font-black text-blue-100 hover:text-white">
-                            Back to Home
-                        </a>
-                        <h1 className="mt-4 max-w-3xl text-4xl font-black leading-tight sm:text-5xl">
-                            Chintu aur Mastipur
-                        </h1>
-                    </div>
-                </section>
-
                 <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
+                    <a href="/" className="mb-6 inline-flex text-sm font-black text-blue-700 hover:text-blue-900">
+                        Back to Home
+                    </a>
                     {episodes.length > 0 ? (
                         <>
                         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -232,6 +225,7 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                         </div>
                     )}
                 </section>
+                <SiteFooter title={channel?.title ?? 'Fun with AI'} />
             </main>
 
             <PlayerModal video={playingVideo} onClose={() => setPlayingVideo(null)} />

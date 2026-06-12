@@ -1,5 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
+import SiteFooter from '@/Components/SiteFooter';
 
 function formatCount(value) {
     const number = Number(value);
@@ -138,38 +139,10 @@ export default function PlaylistDetail({ channel = null, playlist = null, videos
                     </div>
                 </header>
 
-                <section className="bg-blue-950 text-white">
-                    <div className="mx-auto grid max-w-7xl gap-6 px-5 py-10 sm:px-8 lg:grid-cols-[1fr_340px] lg:px-10">
-                        <div>
-                            <a href="/#playlists" className="text-sm font-black text-blue-100 hover:text-white">
-                                Back to Playlists
-                            </a>
-                            <p className="mt-6 text-sm font-black uppercase tracking-[0.22em] text-blue-200">
-                                Playlist
-                            </p>
-                            <h1 className="mt-3 max-w-3xl text-4xl font-black leading-tight sm:text-5xl">
-                                {playlist?.title ?? 'Playlist'}
-                            </h1>
-                            {playlist?.description && (
-                                <p className="mt-4 max-w-2xl text-sm font-semibold leading-6 text-blue-100">
-                                    {playlist.description}
-                                </p>
-                            )}
-                            <p className="mt-4 text-sm font-black text-white">
-                                {playlist?.videoCount ?? videos.length} videos
-                            </p>
-                        </div>
-                        {playlist?.thumbnail && (
-                            <img
-                                src={playlist.thumbnail}
-                                alt=""
-                                className="aspect-video w-full rounded-lg object-cover shadow-2xl ring-1 ring-white/20"
-                            />
-                        )}
-                    </div>
-                </section>
-
                 <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8 lg:px-10">
+                    <a href="/#playlists" className="mb-6 inline-flex text-sm font-black text-blue-700 hover:text-blue-900">
+                        Back to Playlists
+                    </a>
                     {videos.length > 0 ? (
                         <>
                             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -232,6 +205,7 @@ export default function PlaylistDetail({ channel = null, playlist = null, videos
                         </div>
                     )}
                 </section>
+                <SiteFooter title={channel?.title ?? 'Fun with AI'} />
             </main>
 
             <PlayerModal video={playingVideo} onClose={() => setPlayingVideo(null)} />

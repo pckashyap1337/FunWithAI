@@ -1,4 +1,5 @@
 import { Head } from '@inertiajs/react';
+import SiteFooter from '@/Components/SiteFooter';
 
 const privacySections = [
     ['What We Collect', 'Fun With AI keeps this site simple. We may use basic server logs and YouTube embeds. YouTube may collect data when you play videos or interact with embedded content.'],
@@ -61,6 +62,7 @@ export default function LegalPage({ kind = 'Privacy Policy', updatedAt = 'June 1
                         </div>
                     </div>
                 </section>
+                <SiteFooter />
             </main>
         </>
     );

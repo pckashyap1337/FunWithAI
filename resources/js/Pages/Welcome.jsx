@@ -341,6 +341,30 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                             </div>
                         </a>
                         <div className="flex shrink-0 items-center justify-end gap-2">
+                            {!isInstalled && (
+                                <button
+                                    type="button"
+                                    onClick={handleInstallClick}
+                                    className="flex size-9 items-center justify-center rounded-full text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50"
+                                    aria-label="Install Fun with AI app"
+                                    title="Install Fun with AI app"
+                                >
+                                    <svg
+                                        className="size-4"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.4"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M12 3v12" />
+                                        <path d="m7 10 5 5 5-5" />
+                                        <path d="M5 21h14" />
+                                    </svg>
+                                </button>
+                            )}
                             <a
                                 href="/chintu-aur-mastipur"
                                 className="hidden rounded-full px-3.5 py-1.5 text-sm font-black text-blue-700 transition hover:bg-blue-50 sm:inline-flex"
@@ -399,30 +423,6 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                                     </div>
                                 )}
                             </div>
-                            {!isInstalled && (
-                                <button
-                                    type="button"
-                                    onClick={handleInstallClick}
-                                    className="flex size-9 items-center justify-center rounded-full text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50"
-                                    aria-label="Install Fun with AI app"
-                                    title="Install Fun with AI app"
-                                >
-                                    <svg
-                                        className="size-4"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2.4"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        aria-hidden="true"
-                                    >
-                                        <path d="M12 3v12" />
-                                        <path d="m7 10 5 5 5-5" />
-                                        <path d="M5 21h14" />
-                                    </svg>
-                                </button>
-                            )}
                             <a
                                 href="https://www.youtube.com/@ai-ke-sath-fun"
                                 target="_blank"

@@ -130,44 +130,42 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                                     const formattedLikes = formatCount(episode.likeCount);
 
                                     return (
-                                <article
+                                <a
+                                    href={episode.videoId ? `/watch/${episode.videoId}?source=chintu` : undefined}
                                     key={episode.videoId || episode.title}
-                                    className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-blue-100"
+                                    className={`block overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-blue-100 transition hover:-translate-y-0.5 hover:shadow-lg ${
+                                        episode.videoId ? '' : 'pointer-events-none cursor-not-allowed'
+                                    }`}
+                                    aria-label={`Play ${episode.title}`}
                                 >
-                                    <a
-                                        href={episode.videoId ? `/watch/${episode.videoId}?source=chintu` : undefined}
-                                        className={`block w-full text-left ${episode.videoId ? '' : 'pointer-events-none cursor-not-allowed'}`}
-                                        aria-label={`Play ${episode.title}`}
-                                    >
-                                        <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
-                                            {episode.thumbnail && (
-                                                <img
-                                                    src={episode.thumbnail}
-                                                    alt=""
-                                                    className="absolute inset-0 h-full w-full object-cover"
-                                                    loading="lazy"
-                                                />
-                                            )}
-                                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-                                            <span className="absolute bottom-3 right-3 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">
-                                                {episode.duration}
-                                            </span>
-                                            {(formattedViews || formattedLikes) && (
-                                                <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-black text-white shadow-lg ring-1 ring-white/10">
-                                                    {formattedViews && <span>{formattedViews} views</span>}
-                                                    {formattedViews && formattedLikes && <span className="text-white/45">|</span>}
-                                                    {formattedLikes && <span>{formattedLikes} likes</span>}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </a>
+                                    <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
+                                        {episode.thumbnail && (
+                                            <img
+                                                src={episode.thumbnail}
+                                                alt=""
+                                                className="absolute inset-0 h-full w-full object-cover"
+                                                loading="lazy"
+                                            />
+                                        )}
+                                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                                        <span className="absolute bottom-3 right-3 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">
+                                            {episode.duration}
+                                        </span>
+                                        {(formattedViews || formattedLikes) && (
+                                            <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-black text-white shadow-lg ring-1 ring-white/10">
+                                                {formattedViews && <span>{formattedViews} views</span>}
+                                                {formattedViews && formattedLikes && <span className="text-white/45">|</span>}
+                                                {formattedLikes && <span>{formattedLikes} likes</span>}
+                                            </div>
+                                        )}
+                                    </div>
                                     <div className="p-4">
                                         <h2 className="text-lg font-black leading-snug">{episode.title}</h2>
                                         {episode.summary && (
                                             <p className="mt-2 text-sm leading-6 text-slate-600">{episode.summary}</p>
                                         )}
                                     </div>
-                                </article>
+                                </a>
                                     );
                                 })()
                             ))}

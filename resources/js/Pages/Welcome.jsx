@@ -175,25 +175,23 @@ function VideoCard({ item, kind, source }) {
     const hasVideo = Boolean(item.videoId);
 
     return (
-        <motion.article
+        <motion.a
+            href={hasVideo ? videoWatchUrl(item, source) : undefined}
             variants={fadeInUp}
             whileHover={{ y: -4 }}
-            className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-xl"
+            className={`group block overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-xl ${
+                hasVideo ? '' : 'pointer-events-none cursor-not-allowed'
+            }`}
+            aria-label={hasVideo ? `Play ${item.title}` : `${item.title} video coming soon`}
         >
-            <a
-                href={hasVideo ? videoWatchUrl(item, source) : undefined}
-                className={`block w-full text-left ${hasVideo ? '' : 'pointer-events-none cursor-not-allowed'}`}
-                aria-label={hasVideo ? `Play ${item.title}` : `${item.title} video coming soon`}
-            >
-                <Poster
-                    color={item.color}
-                    label={kind}
-                    title={item.title}
-                    thumbnail={item.thumbnail}
-                    viewCount={item.viewCount}
-                    likeCount={item.likeCount}
-                />
-            </a>
+            <Poster
+                color={item.color}
+                label={kind}
+                title={item.title}
+                thumbnail={item.thumbnail}
+                viewCount={item.viewCount}
+                likeCount={item.likeCount}
+            />
             <div className="p-4">
                 <div className="mb-2 flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-wide text-slate-500">
                     {kind ? <span>{kind}</span> : <span />}
@@ -207,7 +205,7 @@ function VideoCard({ item, kind, source }) {
                     </p>
                 )}
             </div>
-        </motion.article>
+        </motion.a>
     );
 }
 

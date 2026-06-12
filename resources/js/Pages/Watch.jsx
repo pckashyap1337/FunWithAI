@@ -207,6 +207,42 @@ function VideoListItem({ video, href, active = false }) {
     );
 }
 
+function VideoCard({ video, href }) {
+    const formattedViews = formatCount(video.viewCount);
+    const formattedLikes = formatCount(video.likeCount);
+
+    return (
+        <a
+            href={href}
+            className="group block overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-blue-100 transition hover:-translate-y-0.5 hover:shadow-lg"
+        >
+            <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
+                {video.thumbnail && (
+                    <img src={video.thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                <div className="absolute left-3 bottom-3 flex size-10 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg">
+                    <span className="ml-0.5 text-sm">▶</span>
+                </div>
+                <span className="absolute bottom-3 right-3 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">
+                    {video.duration}
+                </span>
+                {(formattedViews || formattedLikes) && (
+                    <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-black text-white shadow-lg ring-1 ring-white/10">
+                        {formattedViews && <span>{formattedViews} views</span>}
+                        {formattedViews && formattedLikes && <span className="text-white/45">|</span>}
+                        {formattedLikes && <span>{formattedLikes} likes</span>}
+                    </div>
+                )}
+            </div>
+            <div className="p-4">
+                <h3 className="line-clamp-2 text-lg font-black leading-snug text-slate-950">{video.title}</h3>
+                {video.summary && <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{video.summary}</p>}
+            </div>
+        </a>
+    );
+}
+
 export default function Watch({ channel = null, playlist = null, currentVideo = null, videos = [], source = null }) {
     const currentIndex = Math.max(0, videos.findIndex((video) => video.videoId === currentVideo?.videoId));
     const previousVideo = currentIndex > 0 ? videos[currentIndex - 1] : null;
@@ -217,6 +253,8 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
         () => videos.filter((video) => video.videoId !== currentVideo?.videoId),
         [currentVideo?.videoId, videos],
     );
+    const sidebarVideos = relatedVideos.slice(0, 5);
+    const sidebarMoreVideos = relatedVideos.slice(5, 10);
     const title = currentVideo?.title ?? 'Watch video';
 
     return (
@@ -257,25 +295,46 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                         nextUrl={nextVideo ? watchUrl(nextVideo, playlist, source) : null}
                     />
 
-                    <aside className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-blue-100 lg:max-h-[calc(100vh-92px)] lg:overflow-auto">
-                        <div className="mb-3 flex items-center justify-between gap-3">
-                            <div>
-                                <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">
-                                    Up next
-                                </p>
-                                <h2 className="text-lg font-black">{playlist?.title ?? 'More videos'}</h2>
+                    <aside className="space-y-4">
+                        <div className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-blue-100">
+                            <div className="mb-3 flex items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">
+                                        Up next
+                                    </p>
+                                    <h2 className="text-lg font-black">{playlist?.title ?? 'More videos'}</h2>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                {sidebarVideos.map((video) => (
+                                    <VideoListItem
+                                        key={video.videoId || video.title}
+                                        video={video}
+                                        href={watchUrl(video, playlist, source)}
+                                    />
+                                ))}
+                                {sidebarVideos.length === 0 && (
+                                    <p className="rounded-lg bg-blue-50 p-4 text-sm font-semibold text-slate-600">
+                                        More videos will appear here soon.
+                                    </p>
+                                )}
                             </div>
                         </div>
-                        <div className="space-y-2">
-                            {videos.map((video) => (
-                                <VideoListItem
-                                    key={video.videoId || video.title}
-                                    video={video}
-                                    href={watchUrl(video, playlist, source)}
-                                    active={video.videoId === currentVideo?.videoId}
-                                />
-                            ))}
-                        </div>
+
+                        {sidebarMoreVideos.length > 0 && (
+                            <div className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-blue-100">
+                                <h2 className="mb-3 text-base font-black">More videos</h2>
+                                <div className="space-y-2">
+                                    {sidebarMoreVideos.map((video) => (
+                                        <VideoListItem
+                                            key={video.videoId || video.title}
+                                            video={video}
+                                            href={watchUrl(video, playlist, source)}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                     </aside>
 
                     <section className="lg:col-span-1">
@@ -299,9 +358,9 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                         {relatedVideos.length > 0 && (
                             <div className="mt-5">
                                 <h2 className="mb-3 text-xl font-black">More from this list</h2>
-                                <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                                     {relatedVideos.map((video) => (
-                                        <VideoListItem
+                                        <VideoCard
                                             key={video.videoId || video.title}
                                             video={video}
                                             href={watchUrl(video, playlist, source)}

@@ -113,44 +113,42 @@ export default function PlaylistDetail({ channel = null, playlist = null, videos
                                     const formattedLikes = formatCount(video.likeCount);
 
                                     return (
-                                        <article
+                                        <a
+                                            href={video.videoId ? `/watch/${video.videoId}?playlist=${playlist?.id}` : undefined}
                                             key={video.videoId || video.title}
-                                            className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-blue-100 transition hover:-translate-y-0.5 hover:shadow-lg"
+                                            className={`block overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-blue-100 transition hover:-translate-y-0.5 hover:shadow-lg ${
+                                                video.videoId ? '' : 'pointer-events-none cursor-not-allowed'
+                                            }`}
+                                            aria-label={`Play ${video.title}`}
                                         >
-                                            <a
-                                                href={video.videoId ? `/watch/${video.videoId}?playlist=${playlist?.id}` : undefined}
-                                                className={`block w-full text-left ${video.videoId ? '' : 'pointer-events-none cursor-not-allowed'}`}
-                                                aria-label={`Play ${video.title}`}
-                                            >
-                                                <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
-                                                    {video.thumbnail && (
-                                                        <img
-                                                            src={video.thumbnail}
-                                                            alt=""
-                                                            className="absolute inset-0 h-full w-full object-cover"
-                                                            loading="lazy"
-                                                        />
-                                                    )}
-                                                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
-                                                    <span className="absolute bottom-3 right-3 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">
-                                                        {video.duration}
-                                                    </span>
-                                                    {(formattedViews || formattedLikes) && (
-                                                        <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-black text-white shadow-lg ring-1 ring-white/10">
-                                                            {formattedViews && <span>{formattedViews} views</span>}
-                                                            {formattedViews && formattedLikes && <span className="text-white/45">|</span>}
-                                                            {formattedLikes && <span>{formattedLikes} likes</span>}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            </a>
+                                            <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
+                                                {video.thumbnail && (
+                                                    <img
+                                                        src={video.thumbnail}
+                                                        alt=""
+                                                        className="absolute inset-0 h-full w-full object-cover"
+                                                        loading="lazy"
+                                                    />
+                                                )}
+                                                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+                                                <span className="absolute bottom-3 right-3 rounded-full bg-blue-600 px-3 py-1 text-xs font-black text-white">
+                                                    {video.duration}
+                                                </span>
+                                                {(formattedViews || formattedLikes) && (
+                                                    <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-black text-white shadow-lg ring-1 ring-white/10">
+                                                        {formattedViews && <span>{formattedViews} views</span>}
+                                                        {formattedViews && formattedLikes && <span className="text-white/45">|</span>}
+                                                        {formattedLikes && <span>{formattedLikes} likes</span>}
+                                                    </div>
+                                                )}
+                                            </div>
                                             <div className="p-4">
                                                 <h2 className="line-clamp-2 text-lg font-black leading-snug">{video.title}</h2>
                                                 {video.summary && (
                                                     <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">{video.summary}</p>
                                                 )}
                                             </div>
-                                        </article>
+                                        </a>
                                     );
                                 })}
                             </div>

@@ -4,6 +4,7 @@ use App\Http\Controllers\ChintuAurMastipurController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PlaylistController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\WatchController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -13,6 +14,9 @@ Route::get('/chintu-aur-mastipur', ChintuAurMastipurController::class)->name('ch
 Route::get('/playlists/{playlistId}', [PlaylistController::class, 'show'])
     ->where('playlistId', '[A-Za-z0-9_-]+')
     ->name('playlists.show');
+Route::get('/watch/{videoId}', [WatchController::class, 'show'])
+    ->where('videoId', '[A-Za-z0-9_-]+')
+    ->name('watch.show');
 Route::get('/about', fn () => Inertia::render('About'))->name('about');
 Route::get('/privacy', fn () => Inertia::render('LegalPage', [
     'kind' => 'Privacy Policy',

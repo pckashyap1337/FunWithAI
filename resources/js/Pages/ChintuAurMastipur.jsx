@@ -22,41 +22,6 @@ function formatCount(value) {
     return String(number);
 }
 
-function youtubeEmbedUrl(videoId) {
-    return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0` : '';
-}
-
-function PlayerModal({ video, onClose }) {
-    if (!video) {
-        return null;
-    }
-
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4">
-            <div className="w-full max-w-4xl overflow-hidden rounded-lg bg-slate-950 shadow-2xl">
-                <div className="flex items-center justify-between gap-4 border-b border-white/10 px-4 py-3 text-white">
-                    <p className="truncate text-sm font-bold">{video.title}</p>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="flex size-9 items-center justify-center rounded-full bg-white/10 text-sm font-black hover:bg-white/20"
-                        aria-label="Close video player"
-                    >
-                        X
-                    </button>
-                </div>
-                <iframe
-                    className="aspect-video w-full"
-                    src={youtubeEmbedUrl(video.videoId)}
-                    title={video.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                />
-            </div>
-        </div>
-    );
-}
-
 function CompactPagination({ page, totalPages, onPageChange }) {
     if (totalPages <= 1) {
         return null;
@@ -101,7 +66,6 @@ function CompactPagination({ page, totalPages, onPageChange }) {
 }
 
 export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
-    const [playingVideo, setPlayingVideo] = useState(null);
     const [page, setPage] = useState(1);
     const totalPages = Math.max(1, Math.ceil(episodes.length / episodePageSize));
     const paginatedEpisodes = useMemo(() => {
@@ -170,11 +134,9 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                                     key={episode.videoId || episode.title}
                                     className="overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-blue-100"
                                 >
-                                    <button
-                                        type="button"
-                                        onClick={() => episode.videoId && setPlayingVideo(episode)}
-                                        disabled={!episode.videoId}
-                                        className="block w-full text-left disabled:cursor-not-allowed"
+                                    <a
+                                        href={episode.videoId ? `/watch/${episode.videoId}?source=chintu` : undefined}
+                                        className={`block w-full text-left ${episode.videoId ? '' : 'pointer-events-none cursor-not-allowed'}`}
                                         aria-label={`Play ${episode.title}`}
                                     >
                                         <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
@@ -198,7 +160,7 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                                                 </div>
                                             )}
                                         </div>
-                                    </button>
+                                    </a>
                                     <div className="p-4">
                                         <h2 className="text-lg font-black leading-snug">{episode.title}</h2>
                                         {episode.summary && (
@@ -225,7 +187,6 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                 <SiteFooter title={channel?.title ?? 'Fun with AI'} />
             </main>
 
-            <PlayerModal video={playingVideo} onClose={() => setPlayingVideo(null)} />
         </>
     );
 }

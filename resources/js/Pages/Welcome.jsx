@@ -78,6 +78,18 @@ function formatCount(value) {
     return String(number);
 }
 
+function videoWatchUrl(video, source = null) {
+    const params = new URLSearchParams();
+
+    if (source) {
+        params.set('source', source);
+    }
+
+    const suffix = params.toString();
+
+    return `/watch/${video.videoId}${suffix ? `?${suffix}` : ''}`;
+}
+
 function CompactPagination({ page, totalPages, onPageChange }) {
     if (totalPages <= 1) {
         return null;
@@ -159,7 +171,7 @@ function Poster({ color, label, title, thumbnail, showTitle = true, viewCount = 
     );
 }
 
-function VideoCard({ item, kind, onPlay }) {
+function VideoCard({ item, kind, source }) {
     const hasVideo = Boolean(item.videoId);
 
     return (
@@ -168,11 +180,9 @@ function VideoCard({ item, kind, onPlay }) {
             whileHover={{ y: -4 }}
             className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-xl"
         >
-            <button
-                type="button"
-                onClick={() => onPlay(item)}
-                className="block w-full text-left disabled:cursor-not-allowed"
-                disabled={!hasVideo}
+            <a
+                href={hasVideo ? videoWatchUrl(item, source) : undefined}
+                className={`block w-full text-left ${hasVideo ? '' : 'pointer-events-none cursor-not-allowed'}`}
                 aria-label={hasVideo ? `Play ${item.title}` : `${item.title} video coming soon`}
             >
                 <Poster
@@ -183,7 +193,7 @@ function VideoCard({ item, kind, onPlay }) {
                     viewCount={item.viewCount}
                     likeCount={item.likeCount}
                 />
-            </button>
+            </a>
             <div className="p-4">
                 <div className="mb-2 flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-wide text-slate-500">
                     {kind ? <span>{kind}</span> : <span />}
@@ -254,7 +264,6 @@ export default function Welcome({
     const defaultLibraryTab = videos.length >= 4 ? 'videos' : 'shorts';
     const [activeTab, setActiveTab] = useState(defaultLibraryTab);
     const [libraryPages, setLibraryPages] = useState({ videos: 1, shorts: 1 });
-    const [playingVideo, setPlayingVideo] = useState(null);
     const [playlistsOpen, setPlaylistsOpen] = useState(false);
     const [installPrompt, setInstallPrompt] = useState(null);
     const [isInstalled, setIsInstalled] = useState(false);
@@ -646,17 +655,15 @@ export default function Welcome({
                                         }}
                                         className="cursor-grab active:cursor-grabbing"
                                     >
-                                        <button
-                                            type="button"
-                                            onClick={() => {
+                                        <a
+                                            href={latestFeature.videoId ? videoWatchUrl(latestFeature, 'chintu') : undefined}
+                                            onClick={(event) => {
                                                 if (heroWasDraggedRef.current) {
+                                                    event.preventDefault();
                                                     return;
                                                 }
-
-                                                latestFeature.videoId && setPlayingVideo(latestFeature);
                                             }}
-                                            disabled={!latestFeature.videoId}
-                                            className="block w-full text-left disabled:cursor-not-allowed"
+                                            className={`block w-full text-left ${latestFeature.videoId ? '' : 'pointer-events-none cursor-not-allowed'}`}
                                             aria-label={
                                                 latestFeature.videoId
                                                     ? `Play ${latestFeature.title}`
@@ -672,7 +679,7 @@ export default function Welcome({
                                                 viewCount={latestFeature.viewCount}
                                                 likeCount={latestFeature.likeCount}
                                             />
-                                        </button>
+                                        </a>
                                         <div className="p-2 sm:p-4">
                                             <div className="mb-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600 sm:mb-2 sm:text-xs">
                                                 <span>{featuredEpisode.type}</span>
@@ -821,7 +828,7 @@ export default function Welcome({
                                 key={`${activeTab}-${item.title}`}
                                 item={item}
                                 kind={null}
-                                onPlay={setPlayingVideo}
+                                source={activeTab}
                             />
                         ))}
                     </motion.div>
@@ -844,7 +851,6 @@ export default function Welcome({
 
             </main>
 
-            <PlayerModal video={playingVideo} onClose={() => setPlayingVideo(null)} />
         </>
     );
 }

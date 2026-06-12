@@ -1,0 +1,320 @@
+import { Head } from '@inertiajs/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import SiteFooter from '@/Components/SiteFooter';
+
+function formatCount(value) {
+    const number = Number(value);
+
+    if (!Number.isFinite(number)) {
+        return null;
+    }
+
+    if (number >= 1000000) {
+        return `${(number / 1000000).toFixed(number >= 10000000 ? 0 : 1)}M`;
+    }
+
+    if (number >= 1000) {
+        return `${(number / 1000).toFixed(number >= 10000 ? 0 : 1)}K`;
+    }
+
+    return String(number);
+}
+
+function watchUrl(video, playlist, source) {
+    const params = new URLSearchParams();
+
+    if (playlist?.id) {
+        params.set('playlist', playlist.id);
+    }
+
+    if (source) {
+        params.set('source', source);
+    }
+
+    const suffix = params.toString();
+
+    return `/watch/${video.videoId}${suffix ? `?${suffix}` : ''}`;
+}
+
+function loadYouTubeApi() {
+    if (window.YT?.Player) {
+        return Promise.resolve(window.YT);
+    }
+
+    return new Promise((resolve) => {
+        const previousCallback = window.onYouTubeIframeAPIReady;
+
+        window.onYouTubeIframeAPIReady = () => {
+            previousCallback?.();
+            resolve(window.YT);
+        };
+
+        if (!document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) {
+            const script = document.createElement('script');
+            script.src = 'https://www.youtube.com/iframe_api';
+            document.head.appendChild(script);
+        }
+    });
+}
+
+function Player({ video, previousUrl, nextUrl }) {
+    const mountRef = useRef(null);
+    const shellRef = useRef(null);
+    const playerRef = useRef(null);
+    const [isReady, setIsReady] = useState(false);
+    const [isLarge, setIsLarge] = useState(false);
+
+    useEffect(() => {
+        let cancelled = false;
+
+        setIsReady(false);
+        loadYouTubeApi().then((YT) => {
+            if (cancelled || !mountRef.current) {
+                return;
+            }
+
+            playerRef.current?.destroy?.();
+            playerRef.current = new YT.Player(mountRef.current, {
+                videoId: video.videoId,
+                host: 'https://www.youtube-nocookie.com',
+                playerVars: {
+                    autoplay: 1,
+                    playsinline: 1,
+                    rel: 0,
+                    modestbranding: 1,
+                },
+                events: {
+                    onReady: (event) => {
+                        setIsReady(true);
+                        event.target.playVideo();
+                    },
+                },
+            });
+        });
+
+        return () => {
+            cancelled = true;
+            playerRef.current?.destroy?.();
+            playerRef.current = null;
+        };
+    }, [video.videoId]);
+
+    function play() {
+        playerRef.current?.playVideo?.();
+    }
+
+    function pause() {
+        playerRef.current?.pauseVideo?.();
+    }
+
+    function seekBy(seconds) {
+        const player = playerRef.current;
+
+        if (!player?.getCurrentTime || !player?.seekTo) {
+            return;
+        }
+
+        player.seekTo(Math.max(0, player.getCurrentTime() + seconds), true);
+    }
+
+    function toggleMute() {
+        const player = playerRef.current;
+
+        if (!player?.isMuted) {
+            return;
+        }
+
+        if (player.isMuted()) {
+            player.unMute();
+        } else {
+            player.mute();
+        }
+    }
+
+    function fullscreen() {
+        shellRef.current?.requestFullscreen?.();
+    }
+
+    return (
+        <section className={isLarge ? 'lg:col-span-2' : ''}>
+            <div
+                ref={shellRef}
+                className="overflow-hidden rounded-lg bg-slate-950 shadow-xl ring-1 ring-blue-100"
+            >
+                <div className="h-[46svh] min-h-[220px] max-h-[420px] w-full sm:aspect-video sm:h-auto sm:max-h-none">
+                    <div ref={mountRef} className="h-full w-full" />
+                </div>
+                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 bg-slate-950 p-2 text-white">
+                    <button type="button" onClick={play} className="rounded-full bg-white px-3 py-1.5 text-xs font-black text-blue-700">
+                        Play
+                    </button>
+                    <button type="button" onClick={pause} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
+                        Pause
+                    </button>
+                    <button type="button" onClick={() => seekBy(-10)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
+                        -10s
+                    </button>
+                    <button type="button" onClick={() => seekBy(10)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
+                        +10s
+                    </button>
+                    <button type="button" onClick={toggleMute} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
+                        Mute
+                    </button>
+                    {previousUrl && (
+                        <a href={previousUrl} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
+                            Prev
+                        </a>
+                    )}
+                    {nextUrl && (
+                        <a href={nextUrl} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
+                            Next
+                        </a>
+                    )}
+                    <button type="button" onClick={() => setIsLarge((value) => !value)} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
+                        {isLarge ? 'Minimize' : 'Maximize'}
+                    </button>
+                    <button type="button" onClick={fullscreen} className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-black hover:bg-white/20">
+                        Fullscreen
+                    </button>
+                    {!isReady && <span className="text-xs font-bold text-white/60">Loading player...</span>}
+                </div>
+            </div>
+        </section>
+    );
+}
+
+function VideoListItem({ video, href, active = false }) {
+    const formattedViews = formatCount(video.viewCount);
+
+    return (
+        <a
+            href={href}
+            className={`grid grid-cols-[112px_1fr] gap-3 rounded-lg p-2 transition ${
+                active ? 'bg-blue-100 ring-1 ring-blue-200' : 'bg-white hover:bg-blue-50'
+            }`}
+        >
+            <div className="relative aspect-video overflow-hidden rounded-md bg-blue-100">
+                {video.thumbnail && <img src={video.thumbnail} alt="" className="h-full w-full object-cover" loading="lazy" />}
+                <span className="absolute bottom-1 right-1 rounded bg-slate-950/90 px-1.5 py-0.5 text-[10px] font-black text-white">
+                    {video.duration}
+                </span>
+            </div>
+            <div className="min-w-0">
+                <h3 className="line-clamp-2 text-sm font-black leading-snug text-slate-950">{video.title}</h3>
+                {formattedViews && <p className="mt-1 text-xs font-semibold text-slate-500">{formattedViews} views</p>}
+            </div>
+        </a>
+    );
+}
+
+export default function Watch({ channel = null, playlist = null, currentVideo = null, videos = [], source = null }) {
+    const currentIndex = Math.max(0, videos.findIndex((video) => video.videoId === currentVideo?.videoId));
+    const previousVideo = currentIndex > 0 ? videos[currentIndex - 1] : null;
+    const nextVideo = currentIndex < videos.length - 1 ? videos[currentIndex + 1] : null;
+    const formattedViews = formatCount(currentVideo?.viewCount);
+    const formattedLikes = formatCount(currentVideo?.likeCount);
+    const relatedVideos = useMemo(
+        () => videos.filter((video) => video.videoId !== currentVideo?.videoId),
+        [currentVideo?.videoId, videos],
+    );
+    const title = currentVideo?.title ?? 'Watch video';
+
+    return (
+        <>
+            <Head title={title}>
+                <meta name="description" content={currentVideo?.summary || 'Watch this Fun with AI video.'} />
+            </Head>
+
+            <main className="flex min-h-screen flex-col bg-blue-50 text-slate-950">
+                <header className="sticky top-0 z-40 border-b border-blue-100 bg-white/95 shadow-sm backdrop-blur">
+                    <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-2 sm:px-6 lg:px-8">
+                        <a href="/" className="flex min-w-0 items-center gap-2.5">
+                            <img src="/logo.png" alt="Fun with AI" className="size-10 shrink-0 rounded-lg object-cover sm:size-12" />
+                            <div className="min-w-0">
+                                <p className="truncate text-lg font-black text-slate-950 sm:text-xl">
+                                    {channel?.title ?? 'Fun with AI'}
+                                </p>
+                                <p className="hidden truncate text-xs font-bold text-blue-600 sm:block sm:text-sm">
+                                    Video player
+                                </p>
+                            </div>
+                        </a>
+                        <a
+                            href="https://www.youtube.com/@ai-ke-sath-fun"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-full bg-blue-600 px-3.5 py-1.5 text-sm font-black text-white shadow-sm transition hover:bg-blue-700"
+                        >
+                            Subscribe
+                        </a>
+                    </div>
+                </header>
+
+                <section className="mx-auto grid w-full max-w-7xl gap-5 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:px-8">
+                    <Player
+                        video={currentVideo}
+                        previousUrl={previousVideo ? watchUrl(previousVideo, playlist, source) : null}
+                        nextUrl={nextVideo ? watchUrl(nextVideo, playlist, source) : null}
+                    />
+
+                    <aside className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-blue-100 lg:max-h-[calc(100vh-92px)] lg:overflow-auto">
+                        <div className="mb-3 flex items-center justify-between gap-3">
+                            <div>
+                                <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">
+                                    Up next
+                                </p>
+                                <h2 className="text-lg font-black">{playlist?.title ?? 'More videos'}</h2>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            {videos.map((video) => (
+                                <VideoListItem
+                                    key={video.videoId || video.title}
+                                    video={video}
+                                    href={watchUrl(video, playlist, source)}
+                                    active={video.videoId === currentVideo?.videoId}
+                                />
+                            ))}
+                        </div>
+                    </aside>
+
+                    <section className="lg:col-span-1">
+                        <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-blue-100">
+                            <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">
+                                Now playing
+                            </p>
+                            <h1 className="mt-2 text-2xl font-black leading-tight sm:text-3xl">{currentVideo?.title}</h1>
+                            <div className="mt-3 flex flex-wrap gap-2 text-xs font-black text-slate-600">
+                                {formattedViews && <span>{formattedViews} views</span>}
+                                {formattedLikes && <span>{formattedLikes} likes</span>}
+                                {currentVideo?.duration && <span>{currentVideo.duration}</span>}
+                            </div>
+                            {currentVideo?.summary && (
+                                <p className="mt-4 whitespace-pre-line text-sm leading-6 text-slate-600">
+                                    {currentVideo.summary}
+                                </p>
+                            )}
+                        </div>
+
+                        {relatedVideos.length > 0 && (
+                            <div className="mt-5">
+                                <h2 className="mb-3 text-xl font-black">More from this list</h2>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    {relatedVideos.map((video) => (
+                                        <VideoListItem
+                                            key={video.videoId || video.title}
+                                            video={video}
+                                            href={watchUrl(video, playlist, source)}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </section>
+                </section>
+
+                <SiteFooter title={channel?.title ?? 'Fun with AI'} />
+            </main>
+        </>
+    );
+}

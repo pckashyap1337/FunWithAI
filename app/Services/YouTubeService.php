@@ -72,6 +72,51 @@ class YouTubeService
         });
     }
 
+    public function watchData(string $videoId, ?string $playlistId = null, ?string $source = null): ?array
+    {
+        $data = $this->homepageData();
+        $playlist = null;
+        $videos = [];
+
+        if ($playlistId) {
+            $playlist = $this->playlist($playlistId);
+            $videos = $playlist ? $this->playlistVideos($playlistId) : [];
+        }
+
+        if (empty($videos)) {
+            $videos = match ($source) {
+                'shorts' => $data['shorts'],
+                'chintu' => $data['chintuEpisodes'],
+                'videos' => $data['videos'],
+                default => array_values(array_merge($data['chintuEpisodes'], $data['videos'], $data['shorts'])),
+            };
+        }
+
+        $currentVideo = collect($videos)->first(fn ($video) => ($video['videoId'] ?? null) === $videoId)
+            ?: $this->video($videoId);
+
+        if (! $currentVideo) {
+            return null;
+        }
+
+        if (! collect($videos)->contains(fn ($video) => ($video['videoId'] ?? null) === $videoId)) {
+            array_unshift($videos, $currentVideo);
+        }
+
+        $videos = collect($videos)
+            ->unique(fn ($video) => $video['videoId'] ?? $video['title'])
+            ->values()
+            ->all();
+
+        return [
+            'channel' => $data['channel'],
+            'playlist' => $playlist,
+            'currentVideo' => $currentVideo,
+            'videos' => $videos,
+            'source' => $source,
+        ];
+    }
+
     private function channel(): ?array
     {
         $apiKey = config('services.youtube.api_key');
@@ -379,6 +424,45 @@ class YouTubeService
                 'likeCount' => $detail['statistics']['likeCount'] ?? null,
             ];
         })->all();
+    }
+
+    private function video(string $videoId): ?array
+    {
+        $apiKey = config('services.youtube.api_key');
+
+        if (! $apiKey) {
+            return null;
+        }
+
+        $response = Http::acceptJson()->get(self::BASE_URL.'/videos', [
+            'part' => 'snippet,contentDetails,statistics',
+            'id' => $videoId,
+            'key' => $apiKey,
+        ]);
+
+        if (! $response->successful() || empty($response->json('items.0'))) {
+            return null;
+        }
+
+        $item = $response->json('items.0');
+        $durationSeconds = $this->durationToSeconds($item['contentDetails']['duration'] ?? 'PT0S');
+        $title = $item['snippet']['title'] ?? 'Untitled video';
+
+        return [
+            'title' => $title,
+            'summary' => Str::limit($item['snippet']['description'] ?? '', 220),
+            'duration' => $this->formatDuration($durationSeconds),
+            'durationSeconds' => $durationSeconds,
+            'publishedAt' => $item['snippet']['publishedAt'] ?? null,
+            'thumbnail' => $item['snippet']['thumbnails']['maxres']['url']
+                ?? $item['snippet']['thumbnails']['high']['url']
+                ?? $item['snippet']['thumbnails']['medium']['url']
+                ?? null,
+            'videoId' => $videoId,
+            'kind' => $this->classifyVideo($title, $durationSeconds),
+            'viewCount' => $item['statistics']['viewCount'] ?? null,
+            'likeCount' => $item['statistics']['likeCount'] ?? null,
+        ];
     }
 
     private function videoDetails(array $videoIds): array

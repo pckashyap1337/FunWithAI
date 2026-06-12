@@ -1,15 +1,15 @@
 import { Head } from '@inertiajs/react';
 
 const privacySections = [
-    ['What We Collect', 'We keep this site simple. We may use basic server logs and YouTube embeds. YouTube may collect data when you play videos or interact with embedded content.'],
-    ['YouTube Content', 'Videos, thumbnails, titles, views, and likes are loaded from the Fun with AI YouTube channel through the YouTube API.'],
+    ['What We Collect', 'Fun With AI keeps this site simple. We may use basic server logs and YouTube embeds. YouTube may collect data when you play videos or interact with embedded content.'],
+    ['YouTube Content', 'Videos, thumbnails, titles, views, and likes are loaded from my Fun With AI YouTube channel through the YouTube API.'],
     ['Cookies', 'The site may use essential cookies for Laravel sessions and browser features. Embedded YouTube players may use their own cookies or privacy-enhanced playback behavior.'],
-    ['Contact', 'For privacy questions, contact the Fun with AI channel owner through the YouTube channel page.'],
+    ['Contact', 'For privacy questions, contact us on smarttejasai@gmail.com.'],
 ];
 
 const termsSections = [
     ['Use Of Site', 'You may browse the site, watch embedded videos, and install the PWA for personal entertainment use.'],
-    ['Content Ownership', 'Videos and channel materials belong to Fun with AI or their respective owners. Do not copy or republish content without permission.'],
+    ['Content Ownership', 'Fun With AI videos, characters, stories, thumbnails, channel branding, and related materials are owned by me as the creator of Fun With AI, unless a third-party platform or asset provider keeps its own rights. Do not copy, re-upload, edit, sell, or republish this content without permission.'],
     ['YouTube Playback', 'Video playback is provided by YouTube embeds and is also subject to YouTube terms and policies.'],
     ['Changes', 'We may update the site, content, or these terms as the channel grows.'],
 ];
@@ -18,8 +18,8 @@ export default function LegalPage({ kind = 'Privacy Policy', updatedAt = 'June 1
     const isPrivacy = kind === 'Privacy Policy';
     const sections = isPrivacy ? privacySections : termsSections;
     const description = isPrivacy
-        ? 'How Fun with AI handles simple site data, YouTube embeds, and privacy basics.'
-        : 'Simple terms for using the Fun with AI website and watching embedded content.';
+        ? 'How Fun With AI handles simple site data, YouTube embeds, and privacy basics.'
+        : 'Simple terms for using the Fun With AI website and watching embedded content.';
 
     return (
         <>
@@ -28,7 +28,7 @@ export default function LegalPage({ kind = 'Privacy Policy', updatedAt = 'June 1
             </Head>
 
             <main className="min-h-screen bg-blue-50 text-slate-950">
-                <header className="border-b border-blue-100 bg-white">
+                <header className="sticky top-0 z-40 border-b border-blue-100 bg-white/95 shadow-sm backdrop-blur">
                     <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
                         <a href="/" className="flex min-w-0 items-center gap-2.5">
                             <img src="/logo.png" alt="Fun with AI" className="size-10 rounded-lg object-cover" />

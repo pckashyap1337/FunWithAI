@@ -261,6 +261,7 @@ export default function Welcome({
     const playlistsMenuRef = useRef(null);
     const playlistsCloseTimerRef = useRef(null);
     const heroWasDraggedRef = useRef(false);
+    const videoLibraryRef = useRef(null);
 
     const liveVideos = useMemo(() => decorateVideos(videos.length ? videos : episodes, 'Video'), [episodes, videos]);
     const featuredChintuItems = useMemo(
@@ -354,6 +355,18 @@ export default function Welcome({
             ...pages,
             [activeTab]: nextPage,
         }));
+
+        window.setTimeout(() => {
+            videoLibraryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 0);
+    }
+
+    function switchLibraryTab(tab) {
+        setActiveTab(tab);
+
+        window.setTimeout(() => {
+            videoLibraryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 0);
     }
 
     async function handleInstallClick() {
@@ -564,14 +577,14 @@ export default function Welcome({
                                 <div className="mt-5 flex flex-wrap gap-3">
                                     <a
                                         href="#videos"
-                                        onClick={() => setActiveTab('videos')}
+                                        onClick={() => switchLibraryTab('videos')}
                                         className="rounded-full bg-white px-5 py-2.5 text-sm font-black text-blue-700 shadow-lg transition hover:bg-blue-50"
                                     >
                                         Watch Videos
                                     </a>
                                     <a
                                         href="#videos"
-                                        onClick={() => setActiveTab('shorts')}
+                                        onClick={() => switchLibraryTab('shorts')}
                                         className="rounded-full bg-blue-500/30 px-5 py-2.5 text-sm font-black text-white ring-1 ring-white/30 transition hover:bg-blue-500/45"
                                     >
                                         Funny Shorts
@@ -741,6 +754,7 @@ export default function Welcome({
                 <motion.section
                     className="bg-white"
                     id="videos"
+                    ref={videoLibraryRef}
                     variants={fadeInUp}
                     initial="hidden"
                     whileInView="show"
@@ -765,7 +779,7 @@ export default function Welcome({
                                 <button
                                     key={value}
                                     type="button"
-                                    onClick={() => setActiveTab(value)}
+                                    onClick={() => switchLibraryTab(value)}
                                     className={`rounded-full px-5 py-2 text-sm font-black transition ${
                                         activeTab === value
                                             ? 'bg-blue-600 text-white'
@@ -779,11 +793,11 @@ export default function Welcome({
                     </div>
 
                     <motion.div
+                        key={`${activeTab}-${currentLibraryPage}`}
                         className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
                         variants={staggerGroup}
                         initial="hidden"
-                        whileInView="show"
-                        viewport={{ once: true, amount: 0.12 }}
+                        animate="show"
                     >
                         {paginatedVisibleItems.map((item) => (
                             <VideoCard

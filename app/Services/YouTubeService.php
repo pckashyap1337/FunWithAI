@@ -49,19 +49,25 @@ class YouTubeService
         ];
     }
 
-    public function playlistData(string $playlistId): ?array
+    public function playlistData(string $playlistId, ?string $pageToken = null): ?array
     {
-        return Cache::remember("youtube.playlist.{$playlistId}.v1", now()->addMinutes(45), function () use ($playlistId) {
+        $pageToken = $pageToken ?: null;
+        $cacheKey = 'youtube.playlist.'.md5($playlistId.'|'.($pageToken ?? 'first')).'.v2';
+
+        return Cache::remember($cacheKey, now()->addMinutes(45), function () use ($playlistId, $pageToken) {
             $playlist = $this->playlist($playlistId);
 
             if (! $playlist) {
                 return null;
             }
 
+            $page = $this->playlistVideosPage($playlistId, $pageToken);
+
             return [
                 'channel' => $this->channel(),
                 'playlist' => $playlist,
-                'videos' => $this->playlistVideos($playlistId, 50),
+                'videos' => $page['videos'],
+                'pagination' => $page['pagination'],
             ];
         });
     }
@@ -258,6 +264,92 @@ class YouTubeService
             ->take($limit)
             ->values();
 
+        $videoIds = $items
+            ->map(fn ($item) => $item['contentDetails']['videoId'] ?? null)
+            ->filter()
+            ->values();
+
+        $details = $this->videoDetails($videoIds->all());
+
+        return $items->map(function ($item) use ($details) {
+            $videoId = $item['contentDetails']['videoId'] ?? '';
+            $detail = $details[$videoId] ?? [];
+            $durationSeconds = $this->durationToSeconds($detail['contentDetails']['duration'] ?? 'PT0S');
+            $title = $item['snippet']['title'] ?? 'Untitled video';
+
+            return [
+                'title' => $title,
+                'summary' => Str::limit($item['snippet']['description'] ?? '', 135),
+                'duration' => $this->formatDuration($durationSeconds),
+                'durationSeconds' => $durationSeconds,
+                'publishedAt' => $item['snippet']['publishedAt'] ?? null,
+                'thumbnail' => $item['snippet']['thumbnails']['maxres']['url']
+                    ?? $item['snippet']['thumbnails']['high']['url']
+                    ?? $item['snippet']['thumbnails']['medium']['url']
+                    ?? null,
+                'videoId' => $videoId,
+                'kind' => 'video',
+                'viewCount' => $detail['statistics']['viewCount'] ?? null,
+                'likeCount' => $detail['statistics']['likeCount'] ?? null,
+            ];
+        })->all();
+    }
+
+    private function playlistVideosPage(string $playlistId, ?string $pageToken = null, int $pageSize = 12): array
+    {
+        $apiKey = config('services.youtube.api_key');
+
+        if (! $apiKey) {
+            return [
+                'videos' => [],
+                'pagination' => [
+                    'currentPageToken' => $pageToken,
+                    'nextPageToken' => null,
+                    'prevPageToken' => null,
+                    'pageSize' => $pageSize,
+                ],
+            ];
+        }
+
+        $response = Http::acceptJson()->get(self::BASE_URL.'/playlistItems', [
+            'part' => 'snippet,contentDetails',
+            'playlistId' => $playlistId,
+            'maxResults' => $pageSize,
+            'pageToken' => $pageToken,
+            'key' => $apiKey,
+        ]);
+
+        if (! $response->successful()) {
+            return [
+                'videos' => [],
+                'pagination' => [
+                    'currentPageToken' => $pageToken,
+                    'nextPageToken' => null,
+                    'prevPageToken' => null,
+                    'pageSize' => $pageSize,
+                ],
+            ];
+        }
+
+        $items = collect($response->json('items', []))
+            ->filter(fn ($item) => ! in_array($item['snippet']['title'] ?? '', ['Private video', 'Deleted video'], true))
+            ->values();
+
+        $videos = $this->mapPlaylistItemsToVideos($items);
+
+        return [
+            'videos' => $videos,
+            'pagination' => [
+                'currentPageToken' => $pageToken,
+                'nextPageToken' => $response->json('nextPageToken'),
+                'prevPageToken' => $response->json('prevPageToken'),
+                'pageSize' => $pageSize,
+            ],
+        ];
+    }
+
+    private function mapPlaylistItemsToVideos($items): array
+    {
         $videoIds = $items
             ->map(fn ($item) => $item['contentDetails']['videoId'] ?? null)
             ->filter()

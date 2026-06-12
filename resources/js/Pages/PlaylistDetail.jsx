@@ -1,7 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { useEffect, useMemo, useState } from 'react';
-
-const pageSize = 12;
+import { useState } from 'react';
 
 function formatCount(value) {
     const number = Number(value);
@@ -56,68 +54,55 @@ function PlayerModal({ video, onClose }) {
     );
 }
 
-function CompactPagination({ page, totalPages, onPageChange }) {
-    if (totalPages <= 1) {
+function playlistPageUrl(playlistId, pageToken) {
+    if (!pageToken) {
+        return `/playlists/${playlistId}`;
+    }
+
+    return `/playlists/${playlistId}?pageToken=${encodeURIComponent(pageToken)}`;
+}
+
+function PlaylistPagination({ playlistId, pagination }) {
+    const prevPageToken = pagination?.prevPageToken;
+    const nextPageToken = pagination?.nextPageToken;
+
+    if (!prevPageToken && !nextPageToken) {
         return null;
     }
 
-    const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
-
     return (
-        <div className="mt-6 flex items-center justify-center gap-1.5">
-            <button
-                type="button"
-                onClick={() => onPageChange(page - 1)}
-                disabled={page === 1}
-                className="rounded-full px-3 py-1.5 text-xs font-black text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+        <div className="mt-6 flex items-center justify-center gap-2">
+            <a
+                href={playlistPageUrl(playlistId, prevPageToken)}
+                aria-disabled={!prevPageToken}
+                className={`rounded-full px-4 py-2 text-xs font-black ring-1 ring-blue-100 transition ${
+                    prevPageToken
+                        ? 'bg-white text-blue-700 hover:bg-blue-50'
+                        : 'pointer-events-none bg-white text-blue-700 opacity-40'
+                }`}
             >
                 Prev
-            </button>
-            {pages.map((pageNumber) => (
-                <button
-                    key={pageNumber}
-                    type="button"
-                    onClick={() => onPageChange(pageNumber)}
-                    className={`flex size-8 items-center justify-center rounded-full text-xs font-black transition ${
-                        pageNumber === page
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-white text-blue-700 ring-1 ring-blue-100 hover:bg-blue-50'
-                    }`}
-                >
-                    {pageNumber}
-                </button>
-            ))}
-            <button
-                type="button"
-                onClick={() => onPageChange(page + 1)}
-                disabled={page === totalPages}
-                className="rounded-full px-3 py-1.5 text-xs font-black text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-40"
+            </a>
+            <span className="rounded-full bg-blue-600 px-4 py-2 text-xs font-black text-white">
+                More videos
+            </span>
+            <a
+                href={playlistPageUrl(playlistId, nextPageToken)}
+                aria-disabled={!nextPageToken}
+                className={`rounded-full px-4 py-2 text-xs font-black ring-1 ring-blue-100 transition ${
+                    nextPageToken
+                        ? 'bg-white text-blue-700 hover:bg-blue-50'
+                        : 'pointer-events-none bg-white text-blue-700 opacity-40'
+                }`}
             >
                 Next
-            </button>
+            </a>
         </div>
     );
 }
 
-export default function PlaylistDetail({ channel = null, playlist = null, videos = [] }) {
+export default function PlaylistDetail({ channel = null, playlist = null, videos = [], pagination = null }) {
     const [playingVideo, setPlayingVideo] = useState(null);
-    const [page, setPage] = useState(1);
-    const totalPages = Math.max(1, Math.ceil(videos.length / pageSize));
-    const paginatedVideos = useMemo(() => {
-        const start = (page - 1) * pageSize;
-
-        return videos.slice(start, start + pageSize);
-    }, [page, videos]);
-
-    useEffect(() => {
-        if (page > totalPages) {
-            setPage(totalPages);
-        }
-    }, [page, totalPages]);
-
-    function changePage(nextPage) {
-        setPage(Math.min(Math.max(nextPage, 1), totalPages));
-    }
 
     return (
         <>
@@ -188,7 +173,7 @@ export default function PlaylistDetail({ channel = null, playlist = null, videos
                     {videos.length > 0 ? (
                         <>
                             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                                {paginatedVideos.map((video) => {
+                                {videos.map((video) => {
                                     const formattedViews = formatCount(video.viewCount);
                                     const formattedLikes = formatCount(video.likeCount);
 
@@ -236,7 +221,7 @@ export default function PlaylistDetail({ channel = null, playlist = null, videos
                                     );
                                 })}
                             </div>
-                            <CompactPagination page={page} totalPages={totalPages} onPageChange={changePage} />
+                            <PlaylistPagination playlistId={playlist?.id} pagination={pagination} />
                         </>
                     ) : (
                         <div className="rounded-lg bg-white p-8 text-center shadow-sm ring-1 ring-blue-100">

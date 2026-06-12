@@ -139,7 +139,7 @@ function Player({ video, previousUrl, nextUrl }) {
         'flex size-9 items-center justify-center rounded-full bg-slate-950/75 text-xs font-black text-white shadow-lg ring-1 ring-white/15 transition hover:bg-white hover:text-blue-700 focus:bg-white focus:text-blue-700';
 
     return (
-        <section className={isLarge ? 'lg:col-span-2' : ''}>
+        <section className={`order-1 ${isLarge ? 'lg:col-span-2' : ''}`}>
             <div
                 ref={shellRef}
                 className="group relative overflow-hidden rounded-lg bg-slate-950 shadow-xl ring-1 ring-blue-100"
@@ -228,7 +228,7 @@ function VideoCard({ video, href }) {
                     {video.duration}
                 </span>
                 {(formattedViews || formattedLikes) && (
-                    <div className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-black text-white shadow-lg ring-1 ring-white/10">
+                    <div className="absolute bottom-3 left-3 flex items-center gap-1 rounded-full bg-slate-950/85 px-2.5 py-1 text-[10px] font-black text-white shadow-lg ring-1 ring-white/10">
                         {formattedViews && <span>{formattedViews} views</span>}
                         {formattedViews && formattedLikes && <span className="text-white/45">|</span>}
                         {formattedLikes && <span>{formattedLikes} likes</span>}
@@ -296,7 +296,7 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                         nextUrl={nextVideo ? watchUrl(nextVideo, playlist, source) : null}
                     />
 
-                    <aside className="space-y-4">
+                    <aside className="order-3 space-y-4 lg:order-none">
                         <div className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-blue-100">
                             <div className="mb-3 flex items-center justify-between gap-3">
                                 <div>
@@ -324,10 +324,9 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
 
                     </aside>
 
-                    <section className="lg:col-span-2">
+                    <section className="order-2 lg:order-none lg:col-span-2">
                         {relatedVideos.length > 0 && (
                             <div>
-                                <h2 className="mb-3 text-xl font-black">More from this list</h2>
                                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                                     <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-blue-100 sm:col-span-2 lg:col-span-3">
                                         <p className="text-xs font-black uppercase tracking-[0.18em] text-blue-600">
@@ -351,6 +350,11 @@ export default function Watch({ channel = null, playlist = null, currentVideo = 
                                             href={watchUrl(firstRelatedVideo, playlist, source)}
                                         />
                                     )}
+                                </div>
+                                {remainingRelatedVideos.length > 0 && (
+                                    <h2 className="mb-3 mt-5 text-xl font-black">More from this list</h2>
+                                )}
+                                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                                     {remainingRelatedVideos.map((video) => (
                                         <VideoCard
                                             key={video.videoId || video.title}

@@ -134,7 +134,29 @@ function Player({ video, previousUrl, nextUrl }) {
     const [isPlaying, setIsPlaying] = useState(false);
     const [isMuted, setIsMuted] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
+    const [viewport, setViewport] = useState(() => ({
+        isMobile: false,
+        isPortrait: true,
+    }));
     const isPortraitVideo = video.kind === 'short' || Number(video.durationSeconds) <= 60;
+
+    useEffect(() => {
+        function syncViewport() {
+            setViewport({
+                isMobile: window.matchMedia('(max-width: 767px), (pointer: coarse)').matches,
+                isPortrait: window.innerHeight >= window.innerWidth,
+            });
+        }
+
+        syncViewport();
+        window.addEventListener('resize', syncViewport);
+        window.addEventListener('orientationchange', syncViewport);
+
+        return () => {
+            window.removeEventListener('resize', syncViewport);
+            window.removeEventListener('orientationchange', syncViewport);
+        };
+    }, []);
 
     useEffect(() => {
         let cancelled = false;
@@ -255,9 +277,12 @@ function Player({ video, previousUrl, nextUrl }) {
 
     const controlButtonClass =
         'flex size-9 items-center justify-center rounded-full bg-blue-600/90 text-xs font-black text-white shadow-lg ring-1 ring-white/15 transition hover:bg-blue-500 focus:bg-blue-500';
+    const shouldRotateLandscapeFullscreen = isFullscreen && !isPortraitVideo && viewport.isMobile && viewport.isPortrait;
     const playerFrameClass = isFullscreen
         ? isPortraitVideo
             ? 'mx-auto h-[100svh] w-[min(100vw,56.25svh)]'
+            : shouldRotateLandscapeFullscreen
+              ? 'absolute left-1/2 top-1/2 h-[100svw] w-[100svh] -translate-x-1/2 -translate-y-1/2 rotate-90'
             : 'h-[100svh] w-[100svw]'
         : 'h-[46svh] min-h-[220px] max-h-[420px] w-full sm:aspect-video sm:h-auto sm:max-h-none';
 
@@ -267,7 +292,7 @@ function Player({ video, previousUrl, nextUrl }) {
                 ref={shellRef}
                 data-video-orientation={isPortraitVideo ? 'portrait' : 'landscape'}
                 className={`group relative overflow-hidden bg-slate-950 shadow-xl ring-1 ring-blue-100 ${
-                    isFullscreen ? 'rounded-none' : 'rounded-lg'
+                    isFullscreen ? 'h-[100svh] w-[100svw] rounded-none' : 'rounded-lg'
                 }`}
             >
                 <div className={playerFrameClass}>

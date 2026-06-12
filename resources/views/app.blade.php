@@ -3,10 +3,16 @@
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#2563eb">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="Fun with AI">
+        <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
         <link rel="icon" type="image/png" href="/logo.png">
-        <link rel="apple-touch-icon" href="/logo.png">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="manifest" href="/manifest.webmanifest">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.bunny.net">
@@ -17,8 +23,61 @@
         @viteReactRefresh
         @vite(['resources/js/app.jsx', "resources/js/Pages/{$page['component']}.jsx"])
         @inertiaHead
+        <style>
+            body {
+                background: #2563eb;
+            }
+
+            #pwa-splash {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                display: grid;
+                place-items: center;
+                background: linear-gradient(135deg, #1d4ed8 0%, #2563eb 48%, #dbeafe 100%);
+                color: #ffffff;
+                font-family: Figtree, ui-sans-serif, system-ui, sans-serif;
+                transition: opacity 180ms ease, visibility 180ms ease;
+            }
+
+            #pwa-splash.is-hidden {
+                opacity: 0;
+                visibility: hidden;
+            }
+
+            #pwa-splash img {
+                width: 86px;
+                height: 86px;
+                border-radius: 18px;
+                object-fit: cover;
+                box-shadow: 0 20px 45px rgb(15 23 42 / 0.24);
+            }
+
+            #pwa-splash strong {
+                display: block;
+                margin-top: 14px;
+                font-size: 24px;
+                font-weight: 900;
+                letter-spacing: 0;
+            }
+
+            #pwa-splash span {
+                display: block;
+                margin-top: 6px;
+                font-size: 13px;
+                font-weight: 700;
+                color: #dbeafe;
+            }
+        </style>
     </head>
     <body class="font-sans antialiased">
+        <div id="pwa-splash" aria-hidden="true">
+            <div style="text-align: center;">
+                <img src="/logo.png" alt="">
+                <strong>Fun with AI</strong>
+                <span>AI Animated Shorts, Stories & Entertainment.</span>
+            </div>
+        </div>
         @inertia
     </body>
 </html>

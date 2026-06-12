@@ -18,8 +18,18 @@ createInertiaApp({
         const root = createRoot(el);
 
         root.render(<App {...props} />);
+
+        requestAnimationFrame(() => {
+            document.getElementById('pwa-splash')?.classList.add('is-hidden');
+        });
     },
     progress: {
         color: '#4B5563',
     },
 });
+
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}

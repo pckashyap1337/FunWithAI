@@ -210,6 +210,8 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
     const [libraryPages, setLibraryPages] = useState({ videos: 1, shorts: 1 });
     const [playingVideo, setPlayingVideo] = useState(null);
     const [playlistsOpen, setPlaylistsOpen] = useState(false);
+    const [installPrompt, setInstallPrompt] = useState(null);
+    const [isInstalled, setIsInstalled] = useState(false);
     const playlistsMenuRef = useRef(null);
     const playlistsCloseTimerRef = useRef(null);
 
@@ -248,6 +250,30 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
     }, []);
 
     useEffect(() => {
+        const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+        setIsInstalled(Boolean(standalone));
+
+        function handleBeforeInstallPrompt(event) {
+            event.preventDefault();
+            setInstallPrompt(event);
+        }
+
+        function handleAppInstalled() {
+            setInstallPrompt(null);
+            setIsInstalled(true);
+        }
+
+        window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+        window.addEventListener('appinstalled', handleAppInstalled);
+
+        return () => {
+            window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+            window.removeEventListener('appinstalled', handleAppInstalled);
+        };
+    }, []);
+
+    useEffect(() => {
         if (currentLibraryPage > totalLibraryPages) {
             setLibraryPages((pages) => ({
                 ...pages,
@@ -274,6 +300,17 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
             ...pages,
             [activeTab]: nextPage,
         }));
+    }
+
+    async function handleInstallClick() {
+        if (! installPrompt) {
+            window.alert('Open this site in Chrome or Edge on mobile, then choose Install app or Add to home screen.');
+            return;
+        }
+
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        setInstallPrompt(null);
     }
 
     return (
@@ -362,6 +399,30 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                                     </div>
                                 )}
                             </div>
+                            {!isInstalled && (
+                                <button
+                                    type="button"
+                                    onClick={handleInstallClick}
+                                    className="flex size-9 items-center justify-center rounded-full text-blue-700 ring-1 ring-blue-100 transition hover:bg-blue-50"
+                                    aria-label="Install Fun with AI app"
+                                    title="Install Fun with AI app"
+                                >
+                                    <svg
+                                        className="size-4"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.4"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M12 3v12" />
+                                        <path d="m7 10 5 5 5-5" />
+                                        <path d="M5 21h14" />
+                                    </svg>
+                                </button>
+                            )}
                             <a
                                 href="https://www.youtube.com/@ai-ke-sath-fun"
                                 target="_blank"

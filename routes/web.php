@@ -9,6 +9,26 @@ use Inertia\Inertia;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/refresh-youtube', [HomeController::class, 'refresh'])->middleware('throttle:6,1')->name('youtube.refresh');
 Route::get('/chintu-aur-mastipur', ChintuAurMastipurController::class)->name('chintu-aur-mastipur');
+Route::get('/privacy', fn () => Inertia::render('LegalPage', [
+    'kind' => 'Privacy Policy',
+    'updatedAt' => 'June 12, 2026',
+]))->name('privacy');
+Route::get('/terms', fn () => Inertia::render('LegalPage', [
+    'kind' => 'Terms of Use',
+    'updatedAt' => 'June 12, 2026',
+]))->name('terms');
+Route::get('/sitemap.xml', function () {
+    $urls = [
+        ['loc' => url('/'), 'priority' => '1.0'],
+        ['loc' => url('/chintu-aur-mastipur'), 'priority' => '0.8'],
+        ['loc' => url('/privacy'), 'priority' => '0.3'],
+        ['loc' => url('/terms'), 'priority' => '0.3'],
+    ];
+
+    return response()
+        ->view('sitemap', ['urls' => $urls])
+        ->header('Content-Type', 'application/xml');
+})->name('sitemap');
 
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');

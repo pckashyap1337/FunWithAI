@@ -8,6 +8,17 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-title" content="Fun with AI">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
+        <meta name="description" content="Watch funny AI shorts and Chintu aur Mastipur stories from Fun with AI.">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Fun with AI">
+        <meta property="og:title" content="Fun with AI">
+        <meta property="og:description" content="Funny AI shorts, stories, and Chintu aur Mastipur episodes.">
+        <meta property="og:image" content="{{ url('/og-image.png') }}">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta name="twitter:card" content="summary_large_image">
+        <meta name="twitter:title" content="Fun with AI">
+        <meta name="twitter:description" content="Funny AI shorts, stories, and Chintu aur Mastipur episodes.">
+        <meta name="twitter:image" content="{{ url('/og-image.png') }}">
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
         <link rel="icon" type="image/png" href="/logo.png">

@@ -662,13 +662,18 @@ export default function Welcome({ channel = null, videos = [], episodes = [], sh
                     </div>
                 </section>
 
-                <footer className="bg-blue-950 px-5 py-2 text-center text-white sm:px-8 lg:px-10">
-                    <div className="mx-auto max-w-3xl">
-                        
-                        <h2 className="mt-1 text-xl font-black">{channel?.title ?? 'Fun with AI'}</h2>
-                        <p className="mt-2 text-sm font-semibold text-blue-100">
-                            AI Animated Shorts, Stories & Entertainment.
-                        </p>
+                <footer className="bg-blue-950 px-5 py-4 text-white sm:px-8 lg:px-10">
+                    <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
+                        <div>
+                            <h2 className="text-xl font-black">{channel?.title ?? 'Fun with AI'}</h2>
+                            <p className="mt-1 text-sm font-semibold text-blue-100">
+                                AI Animated Shorts, Stories & Entertainment.
+                            </p>
+                        </div>
+                        <nav className="flex items-center gap-4 text-sm font-black text-blue-100">
+                            <a href="/privacy" className="transition hover:text-white">Privacy</a>
+                            <a href="/terms" className="transition hover:text-white">Terms</a>
+                        </nav>
                     </div>
                 </footer>
 

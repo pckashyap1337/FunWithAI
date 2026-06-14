@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import SiteFooter from '@/Components/SiteFooter';
 
@@ -40,24 +40,6 @@ const staggerGroup = {
             staggerChildren: 0.07,
         },
     },
-};
-
-const heroSlideVariants = {
-    enter: (direction) => ({
-        opacity: 0,
-        x: direction > 0 ? 80 : -80,
-        scale: 0.98,
-    }),
-    center: {
-        opacity: 1,
-        x: 0,
-        scale: 1,
-    },
-    exit: (direction) => ({
-        opacity: 0,
-        x: direction > 0 ? -80 : 80,
-        scale: 0.98,
-    }),
 };
 
 function formatCount(value) {
@@ -301,12 +283,10 @@ export default function Welcome({
     const [installPrompt, setInstallPrompt] = useState(null);
     const [isInstalled, setIsInstalled] = useState(false);
     const [isRefreshing, setIsRefreshing] = useState(false);
-    const [heroSlide, setHeroSlide] = useState({ index: 0, direction: 0 });
     const pagesMenuRef = useRef(null);
     const pagesCloseTimerRef = useRef(null);
     const playlistsMenuRef = useRef(null);
     const playlistsCloseTimerRef = useRef(null);
-    const heroWasDraggedRef = useRef(false);
     const videoLibraryRef = useRef(null);
 
     const liveVideos = useMemo(() => decorateVideos(videos.length ? videos : episodes, 'Video'), [episodes, videos]);
@@ -338,7 +318,6 @@ export default function Welcome({
 
         return latestVideos.length ? latestVideos : [featuredEpisode];
     }, [videoItems]);
-    const latestFeature = heroItems[heroSlide.index] ?? heroItems[0] ?? featuredEpisode;
     const marqueePlaylists = playlistItems.length > 0 ? [...playlistItems, ...playlistItems] : [];
 
     useEffect(() => {
@@ -389,12 +368,6 @@ export default function Welcome({
             }));
         }
     }, [activeTab, currentLibraryPage, totalLibraryPages]);
-
-    useEffect(() => {
-        if (heroSlide.index > heroItems.length - 1) {
-            setHeroSlide({ index: 0, direction: 0 });
-        }
-    }, [heroItems.length, heroSlide.index]);
 
     function openPagesMenu() {
         window.clearTimeout(pagesCloseTimerRef.current);
@@ -448,17 +421,6 @@ export default function Welcome({
         installPrompt.prompt();
         await installPrompt.userChoice;
         setInstallPrompt(null);
-    }
-
-    function showHeroSlide(direction) {
-        if (heroItems.length <= 1) {
-            return;
-        }
-
-        setHeroSlide((slide) => ({
-            direction,
-            index: (slide.index + direction + heroItems.length) % heroItems.length,
-        }));
     }
 
     return (
@@ -546,8 +508,8 @@ export default function Welcome({
                                     <div className="absolute right-0 top-full z-50 w-64 pt-3">
                                         <div className="overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-blue-100">
                                             {[
-                                                ['Chintu aur Mastipur', '/chintu-aur-mastipur', 'Episode stories from Mastipur'],
                                                 ['Muniya aur Kalu', '/muniya-aur-kalu', 'Muniya and Kalu story videos'],
+                                                ['Chintu aur Mastipur', '/chintu-aur-mastipur', 'Episode stories from Mastipur'],
                                             ].map(([title, href, description]) => (
                                                 <a
                                                     key={href}
@@ -666,143 +628,48 @@ export default function Welcome({
                         <div className="h-full w-full bg-[linear-gradient(135deg,#1e3a8a_0%,#2563eb_45%,#eff6ff_100%)]" />
                     </div>
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_20%,rgba(255,255,255,0.24),transparent_28%),radial-gradient(circle_at_85%_30%,rgba(14,165,233,0.28),transparent_30%)]" />
-                    <div className="relative mx-auto flex min-h-[calc(100svh-57px)] max-w-7xl flex-col px-4 py-1 sm:px-8 md:min-h-[calc(100vh-57px)] lg:px-10">
-                        <div className="grid flex-1 items-start justify-items-center gap-3 pt-3 md:grid-cols-[0.9fr_1.1fr] md:items-center md:justify-items-stretch md:gap-6 md:py-3 lg:py-3.5">
-                            <motion.div
-                                variants={fadeInUp}
-                                initial="hidden"
-                                animate="show"
-                                transition={{ duration: 0.45, ease: 'easeOut' }}
-                                className="text-center md:hidden"
-                            >
-                                <p className="mb-2 inline-flex rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold text-blue-50 ring-1 ring-white/25">
-                                    Funny AI shorts + Chintu episodes
-                                </p>
-                                <h2 className="text-2xl font-black leading-tight tracking-normal text-white">
-                                    AI wali hasi, Mastipur wali masti.
-                                </h2>
-                                <p className="mt-1.5 text-xs leading-5 text-blue-50">
-                                    Watch latest shorts and Chintu aur Mastipur stories in one place.
-                                </p>
-                            </motion.div>
-                            <motion.div
-                                variants={fadeInUp}
-                                initial="hidden"
-                                animate="show"
-                                transition={{ duration: 0.5, ease: 'easeOut' }}
-                                className="hidden md:block"
-                            >
-                                <p className="mb-3 inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-blue-50 ring-1 ring-white/25 sm:text-sm">
-                                    Funny AI shorts + Chintu aur Mastipur episodes
-                                </p>
-                                <h2 className="max-w-3xl text-4xl font-black leading-[0.98] tracking-normal text-white sm:text-5xl lg:text-6xl">
-                                    Your home for AI comedy stories.
-                                </h2>
-                                <p className="mt-4 max-w-2xl text-sm leading-6 text-blue-50 sm:text-base">
-                                    Watch the latest Fun with AI uploads in one place: quick comedy shorts for instant
-                                    laughs and longer Chintu aur Mastipur episodes for story-style entertainment.
-                                </p>
-                                <div className="mt-5 flex flex-wrap gap-3">
-                                    <a
-                                        href="#videos"
-                                        onClick={() => switchLibraryTab('videos')}
-                                        className="rounded-full bg-white px-5 py-2.5 text-sm font-black text-blue-700 shadow-lg transition hover:bg-blue-50"
-                                    >
-                                        Watch Videos
-                                    </a>
-                                    <a
-                                        href="#videos"
-                                        onClick={() => switchLibraryTab('shorts')}
-                                        className="rounded-full bg-blue-500/30 px-5 py-2.5 text-sm font-black text-white ring-1 ring-white/30 transition hover:bg-blue-500/45"
-                                    >
-                                        Funny Shorts
-                                    </a>
-                                </div>
-                            </motion.div>
-
-                            {latestFeature.videoId && (
-                            <motion.div
-                                variants={fadeInUp}
-                                initial="hidden"
-                                animate="show"
-                                transition={{ duration: 0.55, ease: 'easeOut', delay: 0.08 }}
-                                className="w-full max-w-md overflow-hidden rounded-lg bg-white p-1.5 text-slate-950 shadow-2xl ring-1 ring-white/40 md:max-w-none md:p-2.5"
-                            >
-                                <AnimatePresence initial={false} custom={heroSlide.direction} mode="wait">
-                                    <motion.div
-                                        key={latestFeature.videoId || latestFeature.title}
-                                        custom={heroSlide.direction}
-                                        variants={heroSlideVariants}
-                                        initial="enter"
-                                        animate="center"
-                                        exit="exit"
-                                        transition={{ duration: 0.28, ease: 'easeOut' }}
-                                        drag="x"
-                                        dragConstraints={{ left: 0, right: 0 }}
-                                        dragElastic={0.2}
-                                        onDragEnd={(event, info) => {
-                                            heroWasDraggedRef.current = Math.abs(info.offset.x) > 12;
-
-                                            if (info.offset.x < -60) {
-                                                showHeroSlide(1);
-                                            }
-
-                                            if (info.offset.x > 60) {
-                                                showHeroSlide(-1);
-                                            }
-
-                                            window.setTimeout(() => {
-                                                heroWasDraggedRef.current = false;
-                                            }, 120);
-                                        }}
-                                        className="cursor-grab active:cursor-grabbing"
-                                    >
-                                        <a
-                                            href={latestFeature.videoId ? videoWatchUrl(latestFeature, latestFeature.source) : undefined}
-                                            onClick={(event) => {
-                                                if (heroWasDraggedRef.current) {
-                                                    event.preventDefault();
-                                                    return;
-                                                }
-                                            }}
-                                            className={`block w-full text-left ${latestFeature.videoId ? '' : 'pointer-events-none cursor-not-allowed'}`}
-                                            aria-label={
-                                                latestFeature.videoId
-                                                    ? `Play ${latestFeature.title}`
-                                                    : `${latestFeature.title} video coming soon`
-                                            }
-                                        >
-                                            <Poster
-                                                color={latestFeature.color ?? 'from-blue-700 via-sky-500 to-cyan-300'}
-                                                label={null}
-                                                title={latestFeature.title ?? featuredEpisode.title}
-                                                thumbnail={latestFeature.thumbnail}
-                                                showTitle={false}
-                                                viewCount={latestFeature.viewCount}
-                                                likeCount={latestFeature.likeCount}
-                                            />
-                                        </a>
-                                        <div className="p-2 sm:p-4">
-                                            <div className="mb-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600 sm:mb-2 sm:text-xs">
-                                                <span>{latestFeature.typeLabel ?? featuredEpisode.type}</span>
-                                                <span>{latestFeature.duration ?? featuredEpisode.duration}</span>
-                                            </div>
-                                            <h3 className="text-lg font-black leading-snug sm:text-2xl">{latestFeature.title ?? featuredEpisode.title}</h3>
-                                            <p className="mt-1.5 line-clamp-2 text-xs leading-5 text-slate-600 sm:mt-2 sm:line-clamp-none sm:text-sm">
-                                                {latestFeature.summary ?? featuredEpisode.description}
-                                            </p>
-                                            <a
-                                                href={latestFeature.videoId ? videoWatchUrl(latestFeature, latestFeature.source) : '/chintu-aur-mastipur'}
-                                                className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-1.5 text-sm font-black text-white transition hover:bg-blue-700 md:hidden"
-                                            >
-                                                Watch Now
-                                            </a>
+                    <div className="relative mx-auto max-w-7xl px-4 py-4 sm:px-8 md:py-6 lg:px-10">
+                        <motion.div
+                            className="grid min-h-[calc(100svh-57px)] content-center gap-4 sm:grid-cols-2 md:min-h-[calc(100vh-57px)] lg:grid-cols-3"
+                            variants={staggerGroup}
+                            initial="hidden"
+                            animate="show"
+                        >
+                            {heroItems.map((item) => (
+                                <motion.a
+                                    key={item.videoId || item.title}
+                                    href={item.videoId ? videoWatchUrl(item, item.source) : undefined}
+                                    variants={fadeInUp}
+                                    whileHover={{ y: -4 }}
+                                    className={`block overflow-hidden rounded-lg bg-white p-1.5 text-slate-950 shadow-2xl ring-1 ring-white/40 transition hover:shadow-blue-950/25 ${
+                                        item.videoId ? '' : 'pointer-events-none cursor-not-allowed'
+                                    }`}
+                                    aria-label={item.videoId ? `Play ${item.title}` : `${item.title} video coming soon`}
+                                >
+                                    <Poster
+                                        color={item.color ?? 'from-blue-700 via-sky-500 to-cyan-300'}
+                                        label={null}
+                                        title={item.title ?? featuredEpisode.title}
+                                        thumbnail={item.thumbnail}
+                                        showTitle={false}
+                                        viewCount={item.viewCount}
+                                        likeCount={item.likeCount}
+                                    />
+                                    <div className="p-3">
+                                        <div className="mb-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600">
+                                            <span>{item.typeLabel ?? 'Latest Video'}</span>
+                                            <span>{item.duration ?? featuredEpisode.duration}</span>
                                         </div>
-                                    </motion.div>
-                                </AnimatePresence>
-                            </motion.div>
-                            )}
-                        </div>
+                                        <h2 className="line-clamp-2 text-lg font-black leading-snug">
+                                            {item.title ?? featuredEpisode.title}
+                                        </h2>
+                                        <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-600">
+                                            {item.summary ?? featuredEpisode.description}
+                                        </p>
+                                    </div>
+                                </motion.a>
+                            ))}
+                        </motion.div>
                     </div>
                 </section>
 

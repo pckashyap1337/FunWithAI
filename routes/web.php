@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ChintuAurMastipurController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\MuniyaAurKaluController;
 use App\Http\Controllers\PlaylistController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SeoController;
@@ -13,6 +14,7 @@ use Inertia\Inertia;
 Route::get('/', HomeController::class)->name('home');
 Route::get('/refresh-youtube', [HomeController::class, 'refresh'])->middleware('throttle:6,1')->name('youtube.refresh');
 Route::get('/chintu-aur-mastipur', ChintuAurMastipurController::class)->name('chintu-aur-mastipur');
+Route::get('/muniya-aur-kalu', MuniyaAurKaluController::class)->name('muniya-aur-kalu');
 Route::get('/playlists/{playlistId}', [PlaylistController::class, 'show'])
     ->where('playlistId', '[A-Za-z0-9_-]+')
     ->name('playlists.show');
@@ -39,6 +41,7 @@ Route::get('/sitemap.xml', function (YouTubeService $youTube) {
     $urls = [
         ['loc' => url('/'), 'priority' => '1.0'],
         ['loc' => url('/chintu-aur-mastipur'), 'priority' => '0.8'],
+        ['loc' => url('/muniya-aur-kalu'), 'priority' => '0.8'],
         ['loc' => url('/about'), 'priority' => '0.4'],
         ['loc' => url('/privacy'), 'priority' => '0.3'],
         ['loc' => url('/terms'), 'priority' => '0.3'],
@@ -54,6 +57,7 @@ Route::get('/sitemap.xml', function (YouTubeService $youTube) {
 
     $videos = collect(array_merge(
         $data['chintuEpisodes'] ?? [],
+        $data['muniyaEpisodes'] ?? [],
         $data['videos'] ?? [],
         $data['shorts'] ?? [],
     ))->unique(fn ($video) => $video['videoId'] ?? $video['title'])->values();

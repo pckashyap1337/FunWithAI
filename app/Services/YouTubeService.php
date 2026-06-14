@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 class YouTubeService
 {
     private const BASE_URL = 'https://www.googleapis.com/youtube/v3';
-    private const HOMEPAGE_CACHE_KEY = 'youtube.homepage.v1';
+    private const HOMEPAGE_CACHE_KEY = 'youtube.homepage.v2';
 
     public function homepageData(): array
     {
@@ -21,12 +21,17 @@ class YouTubeService
                 fn ($playlist) => Str::lower($playlist['title']) === 'chintu aur mastipur'
             );
             $chintuPlaylistVideos = $chintuPlaylist ? $this->playlistVideos($chintuPlaylist['id']) : [];
+            $muniyaPlaylist = collect($playlists)->first(
+                fn ($playlist) => Str::lower($playlist['title']) === 'muniya aur kalu'
+            );
+            $muniyaPlaylistVideos = $muniyaPlaylist ? $this->playlistVideos($muniyaPlaylist['id']) : [];
 
             return [
                 'channel' => $channel,
                 'episodes' => array_values(array_filter($videos, fn ($video) => $video['kind'] === 'episode')),
                 'videos' => array_values(array_filter($videos, fn ($video) => $video['kind'] === 'video')),
                 'chintuEpisodes' => $chintuPlaylistVideos ?: array_values(array_filter($videos, fn ($video) => $this->isChintuMastipurEpisode($video))),
+                'muniyaEpisodes' => $muniyaPlaylistVideos ?: array_values(array_filter($videos, fn ($video) => $this->isMuniyaKaluEpisode($video))),
                 'featuredChintuVideo' => $chintuPlaylistVideos[0] ?? null,
                 'shorts' => array_values(array_filter($videos, fn ($video) => $video['kind'] === 'short')),
                 'playlists' => $playlists,
@@ -46,6 +51,16 @@ class YouTubeService
         return [
             'channel' => $data['channel'],
             'episodes' => $data['chintuEpisodes'],
+        ];
+    }
+
+    public function muniyaAurKaluData(): array
+    {
+        $data = $this->homepageData();
+
+        return [
+            'channel' => $data['channel'],
+            'episodes' => $data['muniyaEpisodes'],
         ];
     }
 
@@ -87,8 +102,9 @@ class YouTubeService
             $videos = match ($source) {
                 'shorts' => $data['shorts'],
                 'chintu' => $data['chintuEpisodes'],
+                'muniya' => $data['muniyaEpisodes'],
                 'videos' => $data['videos'],
-                default => array_values(array_merge($data['chintuEpisodes'], $data['videos'], $data['shorts'])),
+                default => array_values(array_merge($data['chintuEpisodes'], $data['muniyaEpisodes'], $data['videos'], $data['shorts'])),
             };
         }
 
@@ -121,7 +137,7 @@ class YouTubeService
 
     private function fallbackWatchVideos(array $data, string $currentVideoId): array
     {
-        return collect(array_merge($data['chintuEpisodes'], $data['videos'], $data['shorts']))
+        return collect(array_merge($data['chintuEpisodes'], $data['muniyaEpisodes'], $data['videos'], $data['shorts']))
             ->reject(fn ($video) => ($video['videoId'] ?? null) === $currentVideoId)
             ->unique(fn ($video) => $video['videoId'] ?? $video['title'])
             ->values()
@@ -516,6 +532,14 @@ class YouTubeService
 
         return ($video['durationSeconds'] ?? 0) >= 90
             && Str::contains($title, ['chintu', 'mastipur', 'चिंटू', 'मस्तीपुर', 'episode', 'एपिसोड']);
+    }
+
+    private function isMuniyaKaluEpisode(array $video): bool
+    {
+        $title = Str::lower($video['title'] ?? '');
+
+        return ($video['durationSeconds'] ?? 0) >= 60
+            && Str::contains($title, ['muniya', 'kalu', 'मुनिया', 'कालू']);
     }
 
     private function durationToSeconds(string $duration): int

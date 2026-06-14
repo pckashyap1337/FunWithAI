@@ -65,7 +65,15 @@ function CompactPagination({ page, totalPages, onPageChange }) {
     );
 }
 
-export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
+export default function ChintuAurMastipur({
+    channel = null,
+    episodes = [],
+    pageTitle = 'Chintu aur Mastipur',
+    pageTagline = 'Chintu aur Mastipur episode library',
+    emptyTitle = 'No Chintu aur Mastipur episodes found yet',
+    emptyText = 'Videos will appear here when their title mentions Chintu or Mastipur and the duration is long enough to count as an episode.',
+    source = 'chintu',
+}) {
     const [page, setPage] = useState(1);
     const totalPages = Math.max(1, Math.ceil(episodes.length / episodePageSize));
     const paginatedEpisodes = useMemo(() => {
@@ -86,7 +94,7 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
 
     return (
         <>
-            <Head title="Chintu aur Mastipur" />
+            <Head title={pageTitle} />
 
             <main className="flex min-h-screen flex-col bg-blue-50 text-slate-950">
                 <header className="sticky top-0 z-40 border-b border-blue-100 bg-white/95 shadow-sm backdrop-blur">
@@ -102,7 +110,7 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                                     {channel?.title ?? 'Fun with AI'}
                                 </p>
                                 <p className="truncate text-xs font-bold text-blue-600 sm:text-sm">
-                                    Chintu aur Mastipur episode library
+                                    {pageTagline}
                                 </p>
                             </div>
                         </a>
@@ -131,7 +139,7 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
 
                                     return (
                                 <a
-                                    href={episode.videoId ? `/watch/${episode.videoId}?source=chintu` : undefined}
+                                    href={episode.videoId ? `/watch/${episode.videoId}?source=${source}` : undefined}
                                     key={episode.videoId || episode.title}
                                     className={`block overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-blue-100 transition hover:-translate-y-0.5 hover:shadow-lg ${
                                         episode.videoId ? '' : 'pointer-events-none cursor-not-allowed'
@@ -174,10 +182,9 @@ export default function ChintuAurMastipur({ channel = null, episodes = [] }) {
                         </>
                     ) : (
                         <div className="rounded-lg bg-white p-8 text-center shadow-sm ring-1 ring-blue-100">
-                            <h2 className="text-xl font-black">No Chintu aur Mastipur episodes found yet</h2>
+                            <h2 className="text-xl font-black">{emptyTitle}</h2>
                             <p className="mt-2 text-sm leading-6 text-slate-600">
-                                Videos will appear here when their title mentions Chintu or Mastipur and the duration is
-                                long enough to count as an episode.
+                                {emptyText}
                             </p>
                         </div>
                     )}

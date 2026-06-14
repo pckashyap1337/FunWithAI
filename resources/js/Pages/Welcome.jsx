@@ -296,11 +296,14 @@ export default function Welcome({
     const defaultLibraryTab = videos.length >= 4 ? 'videos' : 'shorts';
     const [activeTab, setActiveTab] = useState(defaultLibraryTab);
     const [libraryPages, setLibraryPages] = useState({ videos: 1, shorts: 1 });
+    const [pagesOpen, setPagesOpen] = useState(false);
     const [playlistsOpen, setPlaylistsOpen] = useState(false);
     const [installPrompt, setInstallPrompt] = useState(null);
     const [isInstalled, setIsInstalled] = useState(false);
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [heroSlide, setHeroSlide] = useState({ index: 0, direction: 0 });
+    const pagesMenuRef = useRef(null);
+    const pagesCloseTimerRef = useRef(null);
     const playlistsMenuRef = useRef(null);
     const playlistsCloseTimerRef = useRef(null);
     const heroWasDraggedRef = useRef(false);
@@ -327,22 +330,23 @@ export default function Welcome({
         return visibleItems.slice(start, start + libraryPageSize);
     }, [currentLibraryPage, visibleItems]);
     const heroItems = useMemo(() => {
-        const latestUploads = [
-            ...featuredChintuItems.map((item) => ({ ...item, source: 'chintu', typeLabel: 'Episode Series' })),
-            ...videoItems.map((item) => ({ ...item, source: 'videos', typeLabel: 'Latest Video' })),
-            ...shortItems.map((item) => ({ ...item, source: 'shorts', typeLabel: 'Latest Short' })),
-        ]
+        const latestVideos = videoItems
             .filter((item) => item.videoId)
             .sort((a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime())
-            .slice(0, 3);
+            .slice(0, 3)
+            .map((item) => ({ ...item, source: 'videos', typeLabel: 'Latest Video' }));
 
-        return latestUploads.length ? latestUploads : [featuredEpisode];
-    }, [featuredChintuItems, shortItems, videoItems]);
+        return latestVideos.length ? latestVideos : [featuredEpisode];
+    }, [videoItems]);
     const latestFeature = heroItems[heroSlide.index] ?? heroItems[0] ?? featuredEpisode;
     const marqueePlaylists = playlistItems.length > 0 ? [...playlistItems, ...playlistItems] : [];
 
     useEffect(() => {
         function handleClickOutside(event) {
+            if (pagesMenuRef.current && !pagesMenuRef.current.contains(event.target)) {
+                setPagesOpen(false);
+            }
+
             if (playlistsMenuRef.current && !playlistsMenuRef.current.contains(event.target)) {
                 setPlaylistsOpen(false);
             }
@@ -391,6 +395,17 @@ export default function Welcome({
             setHeroSlide({ index: 0, direction: 0 });
         }
     }, [heroItems.length, heroSlide.index]);
+
+    function openPagesMenu() {
+        window.clearTimeout(pagesCloseTimerRef.current);
+        setPagesOpen(true);
+    }
+
+    function scheduleClosePagesMenu() {
+        pagesCloseTimerRef.current = window.setTimeout(() => {
+            setPagesOpen(false);
+        }, 180);
+    }
 
     function openPlaylistsMenu() {
         window.clearTimeout(playlistsCloseTimerRef.current);
@@ -513,12 +528,40 @@ export default function Welcome({
                                     </svg>
                                 </button>
                             )}
-                            <a
-                                href="/chintu-aur-mastipur"
-                                className="hidden rounded-full px-3.5 py-1.5 text-sm font-black text-blue-700 transition hover:bg-blue-50 sm:inline-flex"
+                            <div
+                                ref={pagesMenuRef}
+                                className="relative hidden sm:block"
+                                onMouseEnter={openPagesMenu}
+                                onMouseLeave={scheduleClosePagesMenu}
                             >
-                                Chintu aur Mastipur
-                            </a>
+                                <button
+                                    type="button"
+                                    onClick={openPagesMenu}
+                                    className="rounded-full px-3.5 py-1.5 text-sm font-black text-blue-700 transition hover:bg-blue-50"
+                                    aria-expanded={pagesOpen}
+                                >
+                                    Pages
+                                </button>
+                                {pagesOpen && (
+                                    <div className="absolute right-0 top-full z-50 w-64 pt-3">
+                                        <div className="overflow-hidden rounded-lg bg-white shadow-xl ring-1 ring-blue-100">
+                                            {[
+                                                ['Chintu aur Mastipur', '/chintu-aur-mastipur', 'Episode stories from Mastipur'],
+                                                ['Muniya aur Kalu', '/muniya-aur-kalu', 'Muniya and Kalu story videos'],
+                                            ].map(([title, href, description]) => (
+                                                <a
+                                                    key={href}
+                                                    href={href}
+                                                    className="block border-b border-blue-50 p-3 text-left transition last:border-b-0 hover:bg-blue-50"
+                                                >
+                                                    <span className="block text-sm font-black text-slate-950">{title}</span>
+                                                    <span className="mt-0.5 block text-xs font-semibold text-slate-500">{description}</span>
+                                                </a>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
                             <div
                                 ref={playlistsMenuRef}
                                 className="relative hidden sm:block"
@@ -764,7 +807,7 @@ export default function Welcome({
                 </section>
 
                 <motion.section
-                    className="mx-auto w-full max-w-7xl pb-10 pt-8"
+                    className="mx-auto w-full max-w-7xl px-5 pb-10 pt-8 sm:px-8 lg:px-10"
                     id="playlists"
                     aria-label="Playlists"
                     variants={fadeInUp}
@@ -773,7 +816,7 @@ export default function Welcome({
                     viewport={{ once: true, amount: 0.2 }}
                     transition={{ duration: 0.45, ease: 'easeOut' }}
                 >
-                    <div className="mb-4 flex items-end justify-between gap-4 px-5 sm:px-8 lg:px-10">
+                    <div className="mb-4 flex items-end justify-between gap-4">
                         <div>
                             <p className="text-sm font-black uppercase tracking-[0.2em] text-blue-600">
                                 Playlists
@@ -785,7 +828,7 @@ export default function Welcome({
                     </div>
 
                     {playlistItems.length > 0 ? (
-                        <div className="playlist-marquee overflow-hidden px-5 sm:px-8 lg:px-10">
+                        <div className="playlist-marquee overflow-hidden">
                             <div className="playlist-marquee-track flex w-max gap-4">
                                 {marqueePlaylists.map((playlist, index) => (
                                     <PlaylistCard
@@ -796,7 +839,7 @@ export default function Welcome({
                             </div>
                         </div>
                     ) : (
-                        <div className="mx-5 rounded-lg bg-white p-6 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-blue-100 sm:mx-8 lg:mx-10">
+                        <div className="rounded-lg bg-white p-6 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-blue-100">
                             No public YouTube playlists found yet.
                         </div>
                     )}

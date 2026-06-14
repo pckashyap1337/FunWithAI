@@ -629,9 +629,9 @@ export default function Welcome({
                         <div className="h-full w-full bg-[linear-gradient(135deg,#1e3a8a_0%,#2563eb_45%,#eff6ff_100%)]" />
                     </div>
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_20%,rgba(255,255,255,0.24),transparent_28%),radial-gradient(circle_at_85%_30%,rgba(14,165,233,0.28),transparent_30%)]" />
-                    <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-8 lg:px-10">
+                    <div className="relative mx-auto max-w-7xl px-4 py-4 sm:px-8 md:py-6 lg:px-10">
                         <motion.div
-                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+                            className="grid min-h-[calc(100svh-57px)] content-center gap-5 sm:grid-cols-2 md:min-h-[calc(100vh-57px)] lg:grid-cols-3"
                             variants={staggerGroup}
                             initial="hidden"
                             animate="show"
@@ -656,15 +656,15 @@ export default function Welcome({
                                         viewCount={item.viewCount}
                                         likeCount={item.likeCount}
                                     />
-                                    <div className="p-3">
+                                    <div className="p-4 sm:min-h-[172px]">
                                         <div className="mb-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600">
                                             <span>{item.typeLabel ?? 'Latest Video'}</span>
                                             <span>{item.duration ?? featuredEpisode.duration}</span>
                                         </div>
-                                        <h2 className="line-clamp-2 text-lg font-black leading-snug">
+                                        <h2 className="line-clamp-3 text-xl font-black leading-snug">
                                             {item.title ?? featuredEpisode.title}
                                         </h2>
-                                        <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-600">
+                                        <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
                                             {item.summary ?? featuredEpisode.description}
                                         </p>
                                     </div>

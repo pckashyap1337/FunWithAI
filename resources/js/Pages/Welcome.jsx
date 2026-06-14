@@ -171,6 +171,7 @@ function VideoCard({ item, kind, source }) {
                 label={kind}
                 title={item.title}
                 thumbnail={item.thumbnail}
+                showTitle={false}
                 viewCount={item.viewCount}
                 likeCount={item.likeCount}
             />

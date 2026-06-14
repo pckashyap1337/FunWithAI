@@ -209,6 +209,40 @@ function VideoCard({ item, kind, source }) {
     );
 }
 
+function PlaylistCard({ playlist }) {
+    return (
+        <a
+            href={playlist.internalUrl ?? `/playlists/${playlist.id}`}
+            className="group block w-[calc(100vw-2.5rem)] shrink-0 overflow-hidden rounded-lg bg-white text-left shadow-sm ring-1 ring-blue-100 transition hover:shadow-lg sm:w-64 lg:w-[232px]"
+        >
+            <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
+                {playlist.thumbnail && (
+                    <img
+                        src={playlist.thumbnail}
+                        alt=""
+                        className="absolute inset-0 h-full w-full object-cover"
+                        loading="lazy"
+                    />
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
+                <span className="absolute bottom-2 right-2 rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-black text-white">
+                    {playlist.videoCount} videos
+                </span>
+            </div>
+            <div className="p-3">
+                <h3 className="line-clamp-2 text-sm font-black leading-snug text-slate-950">
+                    {playlist.title}
+                </h3>
+                {playlist.description && (
+                    <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
+                        {playlist.description}
+                    </p>
+                )}
+            </div>
+        </a>
+    );
+}
+
 function PlayerModal({ video, onClose }) {
     if (!video) {
         return null;
@@ -280,7 +314,7 @@ export default function Welcome({
     const liveShorts = useMemo(() => decorateVideos(shorts, 'Short'), [shorts]);
     const videoItems = liveVideos;
     const shortItems = liveShorts;
-    const playlistItems = playlists.slice(0, 5);
+    const playlistItems = playlists;
     const visibleItems = useMemo(
         () => (activeTab === 'videos' ? videoItems : shortItems),
         [activeTab, shortItems, videoItems],
@@ -292,8 +326,20 @@ export default function Welcome({
 
         return visibleItems.slice(start, start + libraryPageSize);
     }, [currentLibraryPage, visibleItems]);
-    const heroItems = featuredChintuItems.length ? featuredChintuItems : videoItems.length ? videoItems : [featuredEpisode];
+    const heroItems = useMemo(() => {
+        const latestUploads = [
+            ...featuredChintuItems.map((item) => ({ ...item, source: 'chintu', typeLabel: 'Episode Series' })),
+            ...videoItems.map((item) => ({ ...item, source: 'videos', typeLabel: 'Latest Video' })),
+            ...shortItems.map((item) => ({ ...item, source: 'shorts', typeLabel: 'Latest Short' })),
+        ]
+            .filter((item) => item.videoId)
+            .sort((a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime())
+            .slice(0, 3);
+
+        return latestUploads.length ? latestUploads : [featuredEpisode];
+    }, [featuredChintuItems, shortItems, videoItems]);
     const latestFeature = heroItems[heroSlide.index] ?? heroItems[0] ?? featuredEpisode;
+    const marqueePlaylists = playlistItems.length > 0 ? [...playlistItems, ...playlistItems] : [];
 
     useEffect(() => {
         function handleClickOutside(event) {
@@ -407,6 +453,21 @@ export default function Welcome({
                     name="description"
                     content="Watch funny AI shorts and episode-wise Chintu aur Mastipur stories from Fun with AI."
                 />
+                <style>{`
+                    @keyframes playlist-marquee {
+                        from { transform: translateX(0); }
+                        to { transform: translateX(-50%); }
+                    }
+
+                    .playlist-marquee-track {
+                        animation: playlist-marquee 34s linear infinite;
+                    }
+
+                    .playlist-marquee:hover .playlist-marquee-track,
+                    .playlist-marquee:focus-within .playlist-marquee-track {
+                        animation-play-state: paused;
+                    }
+                `}</style>
             </Head>
 
             <main className="flex min-h-screen flex-col bg-blue-50 text-slate-950">
@@ -654,7 +715,7 @@ export default function Welcome({
                                         className="cursor-grab active:cursor-grabbing"
                                     >
                                         <a
-                                            href={latestFeature.videoId ? videoWatchUrl(latestFeature, 'chintu') : undefined}
+                                            href={latestFeature.videoId ? videoWatchUrl(latestFeature, latestFeature.source) : undefined}
                                             onClick={(event) => {
                                                 if (heroWasDraggedRef.current) {
                                                     event.preventDefault();
@@ -680,7 +741,7 @@ export default function Welcome({
                                         </a>
                                         <div className="p-2 sm:p-4">
                                             <div className="mb-1.5 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600 sm:mb-2 sm:text-xs">
-                                                <span>{featuredEpisode.type}</span>
+                                                <span>{latestFeature.typeLabel ?? featuredEpisode.type}</span>
                                                 <span>{latestFeature.duration ?? featuredEpisode.duration}</span>
                                             </div>
                                             <h3 className="text-lg font-black leading-snug sm:text-2xl">{latestFeature.title ?? featuredEpisode.title}</h3>
@@ -688,10 +749,10 @@ export default function Welcome({
                                                 {latestFeature.summary ?? featuredEpisode.description}
                                             </p>
                                             <a
-                                                href="/chintu-aur-mastipur"
+                                                href={latestFeature.videoId ? videoWatchUrl(latestFeature, latestFeature.source) : '/chintu-aur-mastipur'}
                                                 className="mt-3 inline-flex w-full items-center justify-center rounded-full bg-blue-600 px-4 py-1.5 text-sm font-black text-white transition hover:bg-blue-700 md:hidden"
                                             >
-                                                Chintu aur Mastipur
+                                                Watch Now
                                             </a>
                                         </div>
                                     </motion.div>
@@ -703,7 +764,7 @@ export default function Welcome({
                 </section>
 
                 <motion.section
-                    className="mx-auto max-w-7xl px-5 pb-10 pt-8 sm:px-8 lg:px-10"
+                    className="mx-auto w-full max-w-7xl pb-10 pt-8"
                     id="playlists"
                     aria-label="Playlists"
                     variants={fadeInUp}
@@ -712,7 +773,7 @@ export default function Welcome({
                     viewport={{ once: true, amount: 0.2 }}
                     transition={{ duration: 0.45, ease: 'easeOut' }}
                 >
-                    <div className="mb-4 flex items-end justify-between gap-4">
+                    <div className="mb-4 flex items-end justify-between gap-4 px-5 sm:px-8 lg:px-10">
                         <div>
                             <p className="text-sm font-black uppercase tracking-[0.2em] text-blue-600">
                                 Playlists
@@ -724,50 +785,18 @@ export default function Welcome({
                     </div>
 
                     {playlistItems.length > 0 ? (
-                        <motion.div
-                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
-                            variants={staggerGroup}
-                            initial="hidden"
-                            whileInView="show"
-                            viewport={{ once: true, amount: 0.15 }}
-                        >
-                            {playlistItems.map((playlist) => (
-                                <motion.a
-                                    variants={fadeInUp}
-                                    whileHover={{ y: -4 }}
-                                    key={playlist.id}
-                                    href={playlist.internalUrl ?? `/playlists/${playlist.id}`}
-                                    className="group overflow-hidden rounded-lg bg-white text-left shadow-sm ring-1 ring-blue-100 transition hover:shadow-lg"
-                                >
-                                    <div className="relative aspect-video bg-gradient-to-br from-blue-700 via-sky-500 to-cyan-300">
-                                        {playlist.thumbnail && (
-                                        <img
-                                            src={playlist.thumbnail}
-                                            alt=""
-                                            className="absolute inset-0 h-full w-full object-cover"
-                                            loading="lazy"
-                                        />
-                                        )}
-                                        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-transparent" />
-                                        <span className="absolute bottom-2 right-2 rounded-full bg-blue-600 px-2.5 py-1 text-[10px] font-black text-white">
-                                            {playlist.videoCount} videos
-                                        </span>
-                                    </div>
-                                    <div className="p-3">
-                                        <h3 className="line-clamp-2 text-sm font-black leading-snug text-slate-950">
-                                            {playlist.title}
-                                        </h3>
-                                        {playlist.description && (
-                                            <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600">
-                                                {playlist.description}
-                                            </p>
-                                        )}
-                                    </div>
-                                </motion.a>
-                            ))}
-                        </motion.div>
+                        <div className="playlist-marquee overflow-hidden px-5 sm:px-8 lg:px-10">
+                            <div className="playlist-marquee-track flex w-max gap-4">
+                                {marqueePlaylists.map((playlist, index) => (
+                                    <PlaylistCard
+                                        key={`${playlist.id}-${index}`}
+                                        playlist={playlist}
+                                    />
+                                ))}
+                            </div>
+                        </div>
                     ) : (
-                        <div className="rounded-lg bg-white p-6 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-blue-100">
+                        <div className="mx-5 rounded-lg bg-white p-6 text-sm font-semibold text-slate-600 shadow-sm ring-1 ring-blue-100 sm:mx-8 lg:mx-10">
                             No public YouTube playlists found yet.
                         </div>
                     )}

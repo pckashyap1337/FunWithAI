@@ -629,9 +629,9 @@ export default function Welcome({
                         <div className="h-full w-full bg-[linear-gradient(135deg,#1e3a8a_0%,#2563eb_45%,#eff6ff_100%)]" />
                     </div>
                     <div className="absolute inset-0 bg-[radial-gradient(circle_at_12%_20%,rgba(255,255,255,0.24),transparent_28%),radial-gradient(circle_at_85%_30%,rgba(14,165,233,0.28),transparent_30%)]" />
-                    <div className="relative mx-auto max-w-7xl px-4 py-4 sm:px-8 md:py-6 lg:px-10">
+                    <div className="relative mx-auto max-w-7xl px-4 py-8 sm:px-8 lg:px-10">
                         <motion.div
-                            className="grid min-h-[calc(100svh-57px)] content-center gap-4 sm:grid-cols-2 md:min-h-[calc(100vh-57px)] lg:grid-cols-3"
+                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
                             variants={staggerGroup}
                             initial="hidden"
                             animate="show"

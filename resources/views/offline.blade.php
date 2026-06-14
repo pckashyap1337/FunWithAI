@@ -6,7 +6,7 @@
         <meta name="robots" content="noindex">
         <meta name="theme-color" content="#2563eb">
         <title>Offline | Fun with AI</title>
-        <link rel="icon" type="image/png" href="/logo.png">
+        <link rel="icon" type="image/png" href="/pwa-icon-192-v2.png">
         <style>
             * { box-sizing: border-box; }
             body {
@@ -61,7 +61,7 @@
     </head>
     <body>
         <main>
-            <img src="/logo.png" alt="Fun with AI">
+            <img src="/splash-logo-v2.png" alt="Fun with AI">
             <h1>Fun with AI</h1>
             <p class="tagline">AI Animated Shorts, Stories & Entertainment.</p>
             <p class="note">You are offline right now. Previously opened pages and images may still work, and new videos will load when your connection returns.</p>

@@ -21,8 +21,8 @@
         <meta name="twitter:image" content="{{ url('/og-image.png') }}">
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
-        <link rel="icon" type="image/png" href="/logo.png">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="icon" type="image/png" href="/pwa-icon-192-v2.png">
+        <link rel="apple-touch-icon" href="/apple-touch-icon-v2.png">
         <link rel="manifest" href="/manifest.webmanifest">
 
         <!-- Fonts -->
@@ -96,7 +96,7 @@
     <body class="font-sans antialiased">
         <div id="pwa-splash" aria-hidden="true">
             <div>
-                <img src="/logo.png" alt="">
+                <img src="/splash-logo-v2.png" alt="">
                 <strong>Fun with AI</strong>
                 <span>AI Animated Shorts, Stories & Entertainment.</span>
             </div>

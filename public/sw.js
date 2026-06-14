@@ -1,13 +1,14 @@
-const STATIC_CACHE = 'fun-with-ai-static-v3';
-const PAGE_CACHE = 'fun-with-ai-pages-v3';
-const MEDIA_CACHE = 'fun-with-ai-media-v3';
+const STATIC_CACHE = 'fun-with-ai-static-v4';
+const PAGE_CACHE = 'fun-with-ai-pages-v4';
+const MEDIA_CACHE = 'fun-with-ai-media-v4';
 const STATIC_ASSETS = [
     '/',
     '/offline',
     '/logo.png',
-    '/pwa-icon-192.png',
-    '/pwa-icon-512.png',
-    '/apple-touch-icon.png',
+    '/pwa-icon-192-v2.png',
+    '/pwa-icon-512-v2.png',
+    '/apple-touch-icon-v2.png',
+    '/splash-logo-v2.png',
     '/manifest.webmanifest'
 ];
 

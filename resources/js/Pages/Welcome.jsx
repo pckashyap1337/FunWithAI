@@ -311,14 +311,16 @@ export default function Welcome({
         return visibleItems.slice(start, start + libraryPageSize);
     }, [currentLibraryPage, visibleItems]);
     const heroItems = useMemo(() => {
-        const latestVideos = videoItems
+        const latestUploads = [
+            ...videoItems.map((item) => ({ ...item, source: 'videos', typeLabel: 'Latest Video' })),
+            ...shortItems.map((item) => ({ ...item, source: 'shorts', typeLabel: 'Latest Short' })),
+        ]
             .filter((item) => item.videoId)
             .sort((a, b) => new Date(b.publishedAt ?? 0).getTime() - new Date(a.publishedAt ?? 0).getTime())
-            .slice(0, 3)
-            .map((item) => ({ ...item, source: 'videos', typeLabel: 'Latest Video' }));
+            .slice(0, 3);
 
-        return latestVideos.length ? latestVideos : [featuredEpisode];
-    }, [videoItems]);
+        return latestUploads.length ? latestUploads : [featuredEpisode];
+    }, [shortItems, videoItems]);
     const marqueePlaylists = playlistItems.length > 0 ? [...playlistItems, ...playlistItems] : [];
 
     useEffect(() => {

@@ -17,6 +17,10 @@ function youtubeEmbedUrl(videoId) {
     return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0` : '';
 }
 
+function youtubeWatchUrl(videoId) {
+    return videoId ? `https://www.youtube.com/watch?v=${videoId}` : '';
+}
+
 const posterColors = [
     'from-blue-700 via-sky-500 to-cyan-300',
     'from-indigo-700 via-blue-500 to-sky-300',
@@ -153,42 +157,120 @@ function Poster({ color, label, title, thumbnail, showTitle = true, viewCount = 
     );
 }
 
+function ShareMenu({ item }) {
+    const [open, setOpen] = useState(false);
+    const url = youtubeWatchUrl(item.videoId);
+    const shareText = `${item.title} ${url}`;
+    const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+
+    if (!item.videoId) {
+        return null;
+    }
+
+    async function copyLink() {
+        try {
+            await navigator.clipboard.writeText(url);
+        } catch (error) {
+            const input = document.createElement('input');
+            input.value = url;
+            document.body.appendChild(input);
+            input.select();
+            document.execCommand('copy');
+            document.body.removeChild(input);
+        }
+
+        setOpen(false);
+    }
+
+    return (
+        <div className="absolute right-3 top-3 z-20">
+            <button
+                type="button"
+                onClick={() => setOpen((value) => !value)}
+                className="flex size-9 items-center justify-center rounded-full bg-white/95 text-blue-700 shadow-lg ring-1 ring-blue-100 transition hover:bg-blue-50"
+                aria-label={`Share ${item.title}`}
+                aria-expanded={open}
+            >
+                <svg
+                    className="size-4"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
+                    <path d="M12 16V4" />
+                    <path d="m7 9 5-5 5 5" />
+                </svg>
+            </button>
+            {open && (
+                <div className="absolute right-0 mt-2 w-36 overflow-hidden rounded-lg bg-white text-sm font-black text-slate-800 shadow-xl ring-1 ring-blue-100">
+                    <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block px-3 py-2 transition hover:bg-blue-50"
+                        onClick={() => setOpen(false)}
+                    >
+                        WhatsApp
+                    </a>
+                    <button
+                        type="button"
+                        onClick={copyLink}
+                        className="block w-full px-3 py-2 text-left transition hover:bg-blue-50"
+                    >
+                        Copy Link
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
 function VideoCard({ item, kind, source }) {
     const hasVideo = Boolean(item.videoId);
 
     return (
-        <motion.a
-            href={hasVideo ? videoWatchUrl(item, source) : undefined}
+        <motion.div
             variants={fadeInUp}
             whileHover={{ y: -4 }}
-            className={`group block overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-xl ${
+            className={`group relative overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm transition hover:shadow-xl ${
                 hasVideo ? '' : 'pointer-events-none cursor-not-allowed'
             }`}
-            aria-label={hasVideo ? `Play ${item.title}` : `${item.title} video coming soon`}
         >
-            <Poster
-                color={item.color}
-                label={kind}
-                title={item.title}
-                thumbnail={item.thumbnail}
-                showTitle={false}
-                viewCount={item.viewCount}
-                likeCount={item.likeCount}
-            />
-            <div className="p-4">
-                <div className="mb-2 flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-wide text-slate-500">
-                    {kind ? <span>{kind}</span> : <span />}
-                    <span>{item.duration}</span>
+            <ShareMenu item={item} />
+            <a
+                href={hasVideo ? videoWatchUrl(item, source) : undefined}
+                className="block"
+                aria-label={hasVideo ? `Play ${item.title}` : `${item.title} video coming soon`}
+            >
+                <Poster
+                    color={item.color}
+                    label={kind}
+                    title={item.title}
+                    thumbnail={item.thumbnail}
+                    showTitle={false}
+                    viewCount={item.viewCount}
+                    likeCount={item.likeCount}
+                />
+                <div className="p-4">
+                    <div className="mb-2 flex items-center justify-between gap-3 text-xs font-bold uppercase tracking-wide text-slate-500">
+                        {kind ? <span>{kind}</span> : <span />}
+                        <span>{item.duration}</span>
+                    </div>
+                    <h3 className="text-base font-black leading-snug text-slate-950">{item.title}</h3>
+                    {item.summary && <p className="mt-2 text-sm leading-6 text-slate-600">{item.summary}</p>}
+                    {!hasVideo && (
+                        <p className="mt-3 rounded-md bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600">
+                            Add YouTube video ID to enable in-site playback.
+                        </p>
+                    )}
                 </div>
-                <h3 className="text-base font-black leading-snug text-slate-950">{item.title}</h3>
-                {item.summary && <p className="mt-2 text-sm leading-6 text-slate-600">{item.summary}</p>}
-                {!hasVideo && (
-                    <p className="mt-3 rounded-md bg-slate-100 px-3 py-2 text-xs font-semibold text-slate-600">
-                        Add YouTube video ID to enable in-site playback.
-                    </p>
-                )}
-            </div>
-        </motion.a>
+            </a>
+        </motion.div>
     );
 }
 
@@ -443,9 +525,24 @@ export default function Welcome({
                         animation: playlist-marquee 34s linear infinite;
                     }
 
+                    .playlist-marquee {
+                        -webkit-overflow-scrolling: touch;
+                        scrollbar-width: none;
+                    }
+
+                    .playlist-marquee::-webkit-scrollbar {
+                        display: none;
+                    }
+
                     .playlist-marquee:hover .playlist-marquee-track,
                     .playlist-marquee:focus-within .playlist-marquee-track {
                         animation-play-state: paused;
+                    }
+
+                    @media (max-width: 639px) {
+                        .playlist-marquee-track {
+                            animation: none;
+                        }
                     }
                 `}</style>
             </Head>
@@ -639,38 +736,43 @@ export default function Welcome({
                             animate="show"
                         >
                             {heroItems.map((item) => (
-                                <motion.a
+                                <motion.div
                                     key={item.videoId || item.title}
-                                    href={item.videoId ? videoWatchUrl(item, item.source) : undefined}
                                     variants={fadeInUp}
                                     whileHover={{ y: -4 }}
-                                    className={`block overflow-hidden rounded-lg bg-white p-1.5 text-slate-950 shadow-2xl ring-1 ring-white/40 transition hover:shadow-blue-950/25 ${
+                                    className={`relative overflow-hidden rounded-lg bg-white p-1.5 text-slate-950 shadow-2xl ring-1 ring-white/40 transition hover:shadow-blue-950/25 ${
                                         item.videoId ? '' : 'pointer-events-none cursor-not-allowed'
                                     }`}
-                                    aria-label={item.videoId ? `Play ${item.title}` : `${item.title} video coming soon`}
                                 >
-                                    <Poster
-                                        color={item.color ?? 'from-blue-700 via-sky-500 to-cyan-300'}
-                                        label={null}
-                                        title={item.title ?? featuredEpisode.title}
-                                        thumbnail={item.thumbnail}
-                                        showTitle={false}
-                                        viewCount={item.viewCount}
-                                        likeCount={item.likeCount}
-                                    />
-                                    <div className="p-4 sm:min-h-[172px]">
-                                        <div className="mb-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600">
-                                            <span>{item.typeLabel ?? 'Latest Video'}</span>
-                                            <span>{item.duration ?? featuredEpisode.duration}</span>
+                                    <ShareMenu item={item} />
+                                    <a
+                                        href={item.videoId ? videoWatchUrl(item, item.source) : undefined}
+                                        className="block"
+                                        aria-label={item.videoId ? `Play ${item.title}` : `${item.title} video coming soon`}
+                                    >
+                                        <Poster
+                                            color={item.color ?? 'from-blue-700 via-sky-500 to-cyan-300'}
+                                            label={null}
+                                            title={item.title ?? featuredEpisode.title}
+                                            thumbnail={item.thumbnail}
+                                            showTitle={false}
+                                            viewCount={item.viewCount}
+                                            likeCount={item.likeCount}
+                                        />
+                                        <div className="p-4 sm:min-h-[172px]">
+                                            <div className="mb-2 flex items-center justify-between text-[11px] font-black uppercase tracking-wide text-blue-600">
+                                                <span>{item.typeLabel ?? 'Latest Video'}</span>
+                                                <span>{item.duration ?? featuredEpisode.duration}</span>
+                                            </div>
+                                            <h2 className="line-clamp-3 text-xl font-black leading-snug">
+                                                {item.title ?? featuredEpisode.title}
+                                            </h2>
+                                            <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
+                                                {item.summary ?? featuredEpisode.description}
+                                            </p>
                                         </div>
-                                        <h2 className="line-clamp-3 text-xl font-black leading-snug">
-                                            {item.title ?? featuredEpisode.title}
-                                        </h2>
-                                        <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-600">
-                                            {item.summary ?? featuredEpisode.description}
-                                        </p>
-                                    </div>
-                                </motion.a>
+                                    </a>
+                                </motion.div>
                             ))}
                         </motion.div>
                     </div>
@@ -698,7 +800,7 @@ export default function Welcome({
                     </div>
 
                     {playlistItems.length > 0 ? (
-                        <div className="playlist-marquee overflow-hidden">
+                        <div className="playlist-marquee overflow-x-auto overflow-y-hidden sm:overflow-hidden">
                             <div className="playlist-marquee-track flex w-max gap-4">
                                 {marqueePlaylists.map((playlist, index) => (
                                     <PlaylistCard

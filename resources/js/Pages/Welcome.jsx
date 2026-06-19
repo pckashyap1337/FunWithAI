@@ -187,23 +187,22 @@ function ShareMenu({ item }) {
             <button
                 type="button"
                 onClick={() => setOpen((value) => !value)}
-                className="flex size-9 items-center justify-center rounded-full bg-white/95 text-blue-700 shadow-lg ring-1 ring-blue-100 transition hover:bg-blue-50"
+                className="flex size-8 items-center justify-center text-white drop-shadow-[0_2px_5px_rgba(15,23,42,0.85)] transition hover:scale-110 hover:text-blue-100"
                 aria-label={`Share ${item.title}`}
                 aria-expanded={open}
             >
                 <svg
-                    className="size-4"
+                    className="size-6"
                     viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
+                    fill="currentColor"
+                    stroke="rgb(15 23 42)"
+                    strokeWidth="1.8"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
                 >
-                    <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
-                    <path d="M12 16V4" />
-                    <path d="m7 9 5-5 5 5" />
+                    <path d="M21 3 3.8 10.2c-.9.35-.86 1.65.06 1.94l6.82 2.16 2.16 6.82c.29.92 1.59.96 1.94.06L22 4a.8.8 0 0 0-1-1Z" />
+                    <path d="m10.7 14.3 4.9-4.9" fill="none" />
                 </svg>
             </button>
             {open && (
